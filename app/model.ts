@@ -1,0 +1,25 @@
+import type {Stay} from "./stay-model";
+export type Coord=[number,number];
+export type Stop={id:string;name:string;lat:number;lng:number;day:number;time:string;kind:string;note:string};
+export type Cost={id:string;name:string;category:string;planned:number;actual:number};
+export type Route={geometry:Coord[];km:number;hours:number;signature:string;legs?:{km:number;hours:number}[]};
+export type Trip={id:string;name:string;start:string;end:string;status:"planned"|"done"|"idea";description:string;stops:Stop[];route?:Route;consumption:number;fuelPrice:number;manualKm:number;costs:Cost[];checklist:{id:string;label:string;done:boolean}[];notes:string;demo?:boolean};
+export type State={stays?:Stay[];version:1;trips:Trip[];visited:{code:string;date:string;note:string}[];ideas:{id:string;name:string;country:string;note:string}[]};
+export const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+export const kinds=["Start","Zastávka","Památka","Ubytování","Jídlo","Příroda","Cíl"];
+export const blankTrip=():Trip=>({id:uid(),name:"",start:"",end:"",status:"planned",description:"",stops:[],consumption:7,fuelPrice:37,manualKm:0,costs:[],checklist:["Doklady a pojištění","Dálniční známky a mýto","Ubytování","Kontrola vozidla","Offline mapy"].map(label=>({id:uid(),label,done:false})),notes:""});
+export const initialState:State={version:1,trips:[],visited:[],ideas:[],stays:[]};
+export const tripDays=(t:Trip)=>{const a=Date.parse(t.start),b=Date.parse(t.end);return Math.max(1,...t.stops.map(s=>s.day),Number.isFinite(a)&&Number.isFinite(b)?Math.round((b-a)/86400000)+1:1)};
+export const fmt=(n:number)=>new Intl.NumberFormat("cs-CZ",{maximumFractionDigits:0}).format(n);
+export const money=(n:number)=>fmt(n)+" Kč";
+export const routeKey=(ss:Stop[])=>ss.map(s=>s.id+":"+s.lat+","+s.lng).join("|");
+export const duration=(n:number)=>{const m=Math.round(n*60);return Math.floor(m/60)+" h "+m%60+" min";};
+export const countryName=(code:string)=>{try{return new Intl.DisplayNames(["cs"],{type:"region"}).of(code)||code}catch{return code}};
+export const flag=(code:string)=>code.toUpperCase().replace(/./g,x=>String.fromCodePoint(127397+x.charCodeAt(0)));
+export const dateLabel=(date:string)=>date ? new Date(date+"T12:00:00").toLocaleDateString("cs-CZ",{day:"numeric",month:"short",year:"numeric"}) : "Bez termínu";
+export const dayLabel=(t:Trip,day:number)=>{if(!t.start)return "Den "+day;const d=new Date(t.start+"T12:00:00");d.setDate(d.getDate()+day-1);return d.toLocaleDateString("cs-CZ",{weekday:"short",day:"numeric",month:"numeric"})};
+export const statusLabel={planned:"Naplánováno",done:"Navštíveno",idea:"Nápad"};
+export const stopColor=(kind:string)=>kind==="Ubytování"?"#8169b5":kind==="Památka"?"#d07c3e":kind==="Příroda"?"#338b72":kind==="Jídlo"?"#ba6a5a":"#28796a";
+export const mapUrl=(s:Stop)=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(s.lat+","+s.lng);
+export function directionsUrl(stops:Stop[]){const c=(s:Stop)=>s.lat+","+s.lng;return "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+encodeURIComponent(c(stops[0]))+"&destination="+encodeURIComponent(c(stops[stops.length-1]))+(stops.length>2?"&waypoints="+encodeURIComponent(stops.slice(1,-1).map(c).join("|")):"")}
+export const getRoute=(t:Trip)=>t.route?.signature===routeKey(t.stops)?t.route:undefined;
