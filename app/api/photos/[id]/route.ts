@@ -2,10 +2,11 @@ import {env} from "cloudflare:workers";
 import {getDb} from "@/db";
 import {travelPhotos} from "@/db/schema";
 import {eq} from "drizzle-orm";
+import {identity,authorize} from "../../../workspace-server";
 import {noStore,idOK,out,normalizeCoords,validDate,sameOrigin} from "../helpers";
 export const dynamic="force-dynamic";
 type Ctx={params:Promise<{id:string}>};
-async function getPhoto(ctx:Ctx){const {id}=await ctx.params;if(!idOK(id))return null;const [row]=await getDb().select().from(travelPhotos).where(eq(travelPhotos.id,id));return row||null;}
+async function getPhoto(ctx:Ctx,write=false){const {id}=await ctx.params;if(!idOK(id))return null;const [row]=await getDb().select().from(travelPhotos).where(eq(travelPhotos.id,id));if(!row)return null;const user=await identity();if(!user)return null;const w=await authorize(user,row.scope);return w&&(!write||w.role!=="viewer")?row:null;}
 const missing=()=>Response.json({error:"Fotografie nebyla nalezena."},{status:404,headers:noStore});
 export async function GET(req:Request,ctx:Ctx){
  try{
@@ -20,7 +21,7 @@ export async function GET(req:Request,ctx:Ctx){
 export async function PATCH(req:Request,ctx:Ctx){
  if(!sameOrigin(req))return new Response(null,{status:403});
  try{
-  const row=await getPhoto(ctx);if(!row)return missing();
+  const row=await getPhoto(ctx,true);if(!row)return missing();
   const body:any=await req.json();
   const coords=normalizeCoords(body.lat,body.lng);
   const updated={...row,...coords,caption:String(body.caption||"").slice(0,500),place:String(body.place||"").slice(0,250),capturedAt:validDate(body.capturedAt),tripId:typeof body.tripId==="string"&&idOK(body.tripId)?body.tripId:row.tripId};
@@ -31,7 +32,7 @@ export async function PATCH(req:Request,ctx:Ctx){
 export async function DELETE(req:Request,ctx:Ctx){
  if(!sameOrigin(req))return new Response(null,{status:403});
  try{
-  const row=await getPhoto(ctx);if(!row)return missing();
+  const row=await getPhoto(ctx,true);if(!row)return missing();
   if(!env.BUCKET)throw Error();
   await env.BUCKET.delete(["photos/"+row.id,"photos/"+row.id+"/thumb"]);
   await getDb().delete(travelPhotos).where(eq(travelPhotos.id,row.id));

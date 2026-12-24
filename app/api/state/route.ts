@@ -1,19 +1,29 @@
-import { getDb } from "@/db";
-import { travelState } from "@/db/schema";
-import { eq } from "drizzle-orm";
-export const dynamic = "force-dynamic";
-export async function GET(){
+import {env} from "cloudflare:workers";
+import {getDb} from "@/db";
+import {travelState} from "@/db/schema";
+import {eq} from "drizzle-orm";
+import {access,reply,sameOrigin} from "../../workspace-server";
+import {emptyState} from "../../workspace-model";
+export const dynamic="force-dynamic";
+export async function GET(req:Request){
  try{
-  const [row]=await getDb().select().from(travelState).where(eq(travelState.id,"personal"));
-  return Response.json({state: row ? JSON.parse(row.data) : null},{headers:{"Cache-Control":"no-store"}});
- }catch(e){return Response.json({error:"Úložiště není dostupné."},{status:503});}
+  const a=await access(req);if("error" in a)return a.error;
+  const [row]=await getDb().select().from(travelState).where(eq(travelState.id,a.workspace.scope));
+  return reply({state:row?JSON.parse(row.data):emptyState(),revision:row?.updated||0,workspace:{id:a.workspace.id,name:a.workspace.name,role:a.workspace.role},identity:{name:a.user.displayName,email:a.user.email,legacyOwner:a.user.legacyOwner}});
+ }catch{return reply({error:"Úložiště není dostupné."},503)}
 }
 export async function PUT(req:Request){
+ if(!sameOrigin(req))return reply({error:"Nepovolený požadavek."},403);
  try{
-  const body:any=await req.json();
-  if(!body || body.version!==1 || !Array.isArray(body.trips)|| !Array.isArray(body.visited)||!Array.isArray(body.ideas)) return Response.json({error:"Neplatná data"},{status:400});
-  const data=JSON.stringify(body);if(data.length>900000)return Response.json({error:"Příliš velká data."},{status:413});
-  await getDb().insert(travelState).values({id:"personal",data,updated:Date.now()}).onConflictDoUpdate({target:travelState.id,set:{data,updated:Date.now()}});
-  return Response.json({ok:true});
- }catch(e){return Response.json({error:"Uložení se nezdařilo."},{status:503});}
+  const a=await access(req,true);if("error" in a)return a.error;const body:any=await req.json(),s=body?.state,rev=body?.revision;
+  if(!s||s.version!==1||!Array.isArray(s.trips)||!Array.isArray(s.visited)||!Array.isArray(s.ideas)||(s.stays!==undefined&&!Array.isArray(s.stays))||!Number.isSafeInteger(rev)||rev<0)return reply({error:"Neplatná data nebo stará verze aplikace. Obnovte stránku."},400);
+  const data=JSON.stringify(s);if(data.length>900000)return reply({error:"Příliš velká data."},413);
+  const next=Math.max(Date.now(),rev+1);
+  if(!env.DB)throw Error();
+  const result=rev===0?
+    await env.DB.prepare("INSERT INTO travel_state (id,data,updated) VALUES (?,?,?) ON CONFLICT(id) DO NOTHING").bind(a.workspace.scope,data,next).run():
+    await env.DB.prepare("UPDATE travel_state SET data=?,updated=? WHERE id=? AND updated=?").bind(data,next,a.workspace.scope,rev).run();
+  if(result.meta.changes!==1)return reply({error:"Jiný uživatel mezitím uložil změnu. Exportujte neuložené změny a znovu načtěte prostor.",conflict:true},409);
+  return reply({ok:true,revision:next});
+ }catch{return reply({error:"Uložení se nezdařilo."},503)}
 }

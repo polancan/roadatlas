@@ -15,6 +15,13 @@
       "when": 1798132821301,
       "tag": "0001_outstanding_black_tom",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798141831209,
+      "tag": "0002_harsh_zombie",
+      "breakpoints": true
     }
   ]
 }

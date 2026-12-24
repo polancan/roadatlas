@@ -3,7 +3,7 @@ export const maxBytes=20*1024*1024;
 export const noStore={"Cache-Control":"private, no-store"};
 export const idOK=(id:string)=>/^[a-zA-Z0-9_-]{1,100}$/.test(id);
 export function out(row:typeof travelPhotos.$inferSelect){
- return {...row,lat:row.lat!==null?Number(row.lat):null,lng:row.lng!==null?Number(row.lng):null};
+ const {scope,...safe}=row;return {...safe,lat:row.lat!==null?Number(row.lat):null,lng:row.lng!==null?Number(row.lng):null};
 }
 export function normalizeCoords(lat:unknown,lng:unknown):{lat:string|null;lng:string|null}{
  if(lat===null||lng===null||lat===undefined||lng===undefined||lat===""||lng==="")return {lat:null,lng:null};

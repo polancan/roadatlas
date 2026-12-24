@@ -7,6 +7,9 @@
 - Plánování výletů, zastávek a denních itinerářů, úprava pořadí a mazání zastávek.
 - Mapa, vyhledávání míst, výpočet trasy po silnici a otevření navigace v Google Maps.
 - Interaktivní atlas navštívených zemí, seznam nápadů a rozpočet v CZK.
+- Soukromé a sdílené prostory s účty a rolemi správce, editor a čtenář; ochrana proti přepsání souběžných úprav.
+- Plánované i skutečné zastávky, průjezdy a noclehy v oddělených itinerářích; délka z tachometru nebo odhad po silnici.
+- Více vozidel a cestujících, odhad paliva podle posádek, výdaje rozdělené mezi vybrané účastníky a návrhy vyrovnání.
 - Fotogalerie s načtením GPS a data pořízení z EXIF, manuální úprava údajů a přidání místa do itineráře.
 - Evidence ubytování, termínů, cen a stavů; předvyplnění z textu potvrzení rezervace a odkaz na hledání na Booking.com.
 - Export a import dat ve formátu JSON (originální fotografie se zálohují samostatně).
@@ -26,21 +29,24 @@ npm ci
 npm run build
 ```
 
-Na čistém lokálním úložišti aplikujte obě databázové migrace **jednou**, v tomto pořadí:
+Na čistém lokálním úložišti aplikujte všechny databázové migrace **jednou**, v tomto pořadí:
 
 ```sh
 npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_gigantic_daimon_hellstrom.sql
 npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_outstanding_black_tom.sql
-npm start
+npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0002_harsh_zombie.sql
+npm run dev
 ```
 
-Otevřete URL z terminálu (pouze loopback `127.0.0.1`). Pro vývoj s HMR po inicializaci úložiště je k dispozici `npm run dev`. Ukládaná lokální data jsou v ignorované složce `.wrangler/state`. Kontrola typů: `npx tsc --noEmit`.
+Otevřete URL z terminálu (pouze loopback `127.0.0.1`). Vývojový režim používá testovou identitu, pokud není k dispozici ověřená identita platformy. Nepoužívejte jej na veřejném serveru. Produkční build naopak vyžaduje ověřenou identitu. Ukládaná lokální data jsou v ignorované složce `.wrangler/state`. Kontrola typů: `npx tsc --noEmit`.
 
 ## Nasazení a bezpečnost
 
-Původní aplikace je navržena jako **soukromý prostor pro jediného uživatele**. V původním nasazení zajišťuje autentizaci a přístupovou politiku platforma Sites. Datová API drží jeden sdílený stav a jedno úložiště fotografií; nejde o multi-tenant aplikaci. `npm start` je určeno pro lokální vývoj.
+RoadAtlas používá oddělené soukromé prostory a skupinové prostory s rolemi. V původním nasazení zajišťuje autentizaci platforma Sites, kde je nutné povolit přístup každému pozvanému členu; skupinové členství se potom kontroluje samostatně v aplikaci. Uživatelé mohou do nového prostoru explicitně zkopírovat výlet a připojené ubytování (nikoliv fotografie). Kopie se dále nesynchronizuje s originálem.
 
-**Nevystavujte Worker přímo veřejnému internetu.** Pro vlastní vzdálené nasazení nakonfigurujte vlastní D1 a R2, aplikujte SQL migrace a zabezpečte všechny cesty včetně `/api/state` a `/api/photos` ověřeným přístupovým mechanismem (například Cloudflare Access), než aplikaci zpřístupníte. Netvrdíme, že samostatné produkční nasazení bylo ověřeno. Veřejný GitHub repozitář neznamená veřejně dostupná osobní data. Konfigurace `.openai/hosting.json` obsahuje pouze názvy vazeb a neobsahuje ID soukromé instance.
+Pro existující databázi z první verze nakonfigurujte tajnou produkční proměnnou `ROADATLAS_OWNER_EMAIL` na ověřený e-mail původního vlastníka; díky tomu zůstane jeho historický atlas ve scope personal. Nová data ostatních uživatelů se oddělují stabilním ID. Používejte všechny tři migrace, nevymazávejte existující D1 ani R2.
+
+**Nevystavujte Worker přímo veřejnému internetu.** Produkční kód důvěřuje identitním hlavičkám přidaným ověřenou platformou Sites. Vlastní hostování vyžaduje ověřenou autentizační bránu, která odstraní identitní hlavičky dodané klientem, nastaví ověřená ID a e-maily a znemožní přímý přístup k Workeru; dále vlastní D1, R2 a aplikované migrace. Samostatná produkční integrace s jiným poskytovatelem přihlášení nebyla ověřena. Veřejný GitHub repozitář neznamená veřejně dostupná osobní data. Manifest neobsahuje ID soukromé instance.
 
 Nikdy necommitujte databáze, fotografie, obsah e-mailů, zálohy ani přístupové údaje. Při importu potvrzení ukládejte jen nezbytné údaje, nikoliv rezervační PINy, osobní či platební informace.
 
@@ -51,6 +57,8 @@ Nikdy necommitujte databáze, fotografie, obsah e-mailů, zálohy ani přístupo
 - `app/photos.tsx`, `app/photo-tools.ts`, `app/api/photos/` – fotografie a EXIF
 - `app/stays.tsx`, `app/stay-model.ts` – ubytování a import potvrzení
 - `app/api/state/route.ts`, `db/`, `drizzle/` – stav a databáze
+- `app/workspace-*.ts*`, `app/api/workspaces/` – účty, skupiny, oprávnění
+- `app/team-budget.tsx`, `app/split-model.ts` – posádky a výpočet nákladů
 - `public/data/`, `public/vendor/`, `vendor/` – mapové podklady a licence knihoven
 - `worker/`, `vite.config.ts`, `scripts/` – build a lokální Worker
 
