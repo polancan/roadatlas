@@ -113,3 +113,12 @@ Samostatná licence pro vlastní projekt zatím nebyla stanovena. Licence přiba
 - Bezpečný návrh nativního párování: `docs/native-pairing.md`; nezpřístupňuje API GPS bez přihlášení.
 - Test: `node scripts/vignette-test.mjs` včetně poměrného rozúčtování, přestupných roků, zahraniční měny, fixace vyrovnání, parseru kurzovního lístku. Další testy `node scripts/roadatlas-test.mjs` a `node scripts/route-planning-test.mjs`.
 
+### V14 – modulární příprava a soukromé dokumenty
+
+Příprava a pravidla: technické profily garáže (více pohonů, Euro, rozměry,
+hmotnost), země a preference nocování, parametry soupravy a ručně zapsaná
+upozornění s platností a zdrojem. Vyhodnocení neověřuje legislativu
+ani neurčuje povolený vjezd. Dokumenty: soukromé přílohy spravované vlastníkem
+prostoru, koš, stažení a trvalé odstranění. Oddělený JSON plánovacích záznamů
+se importuje po obnově hlavní zálohy bez přepsání existujících profilů.
+Podrobnosti a plán dalších migrací: [docs/architecture.md](docs/architecture.md).
