@@ -94,3 +94,12 @@ Samostatná licence pro vlastní projekt zatím nebyla stanovena. Licence přiba
 - V režimu Na cestě lze dobrovolně sdílet aktuální GPS a dočasnou trasu s oprávněnými účty stejného prostoru u vybraného výletu. Samostatný prostor pro každý výlet/skupinu omezuje publikum. Každá relace má vlastní značku posádky, vozidlo, čas poslední polohy a expiraci (1–24 h). Ukončení maže relaci; vypršené relace nejsou vráceny API a při dalších požadavcích se fyzicky promazávají. Pokud server nelze při ukončení kontaktovat, poslední známá poloha zůstává dostupná do potvrzení nebo expirace.
 - Webová živá poloha vyžaduje otevřenou aktivní stránku, GPS a připojení. Když je signál nedostupný, mapa výslovně označí poslední známou polohu. Celá přesnější GPX stopa se do itineráře importuje samostatně.
 - Native iOS (`ios/`) a Android (`android/`) samostatně ukládají GPS při navigaci; zdrojové projekty nejsou distribuované aplikace. Nativní živá synchronizace není hotová: soukromý Sites dispatch vyžaduje přihlášení nebo servisní přístup; servisní token nesmí být předán mobilním klientům. Nutná bezpečná autentizace/párování a dostupný endpoint. Oprávnění webu se nemění.
+
+
+## V9 – Nastavení trasy a trajekty
+
+- Volby pro celý výlet a každou etapu: dálnice, zpoplatněné úseky a trajekty; vlastní trajekt mezi dvěma terminály s dobou plavby, odbavením, cenou a odkazem.
+- OSRM/Valhalla podle požadavků; striktní omezení kontrolují označení v mapových datech a mohou výpočet odmítnout. Mapová data nenahrazují kontrolu dálničních známek ani jízdních řádů.
+- Přehled etap (vzdálenost, čas, mapová klasifikace), označení trajektů na mapě, oddělení silničních km pro palivo, přenos ceny do rozpočtu a tisk/offline export.
+- Test: `node scripts/route-planning-test.mjs` (simulované odpovědi služeb; bez živých jízdních řádů).
+
