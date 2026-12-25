@@ -41,6 +41,13 @@ try {
  assert.equal(fuelReceiptFields("Diesel 35 L\nAdBlue 10 L").litres,null);
  assert.equal(fuelReceiptFields("Tank capacity 55 L\nUnit price 1.50 EUR/l").litres,null);
  assert.equal(fuelReceiptFields("Tachometr: 120 900 km\n35 l").odometer,120900);
+ const realOcr=fuelReceiptFields("TEST PUMPA\nDatum 23.12.2026\nDiesel 40,00 |\nCena 37,50 Kč/l\nCelkem 1500,00 K¢\nTachometr 120900 km\nTESTOVACÍ DOKLAD");
+ assert.deepEqual([realOcr.litres,realOcr.amount,realOcr.currency,realOcr.odometer,realOcr.totalFound],[40,1500,"CZK",120900,true]);
+ assert.equal(receiptFields("Celkem\n1 500,00 Kč").amount,1500);
+ assert.equal(receiptFields("Celkem DPH 100 Kč\nCelkem 1500 Kč").amount,1500);
+ assert.equal(receiptFields("Celkem 100 Kč\nCelkem 1500 Kč").totalFound,false);
+ assert.equal(receiptFields("Celkem 0 Kč").totalFound,true);
+ assert.equal(fuelReceiptFields("Tank capacity 55 L\nItem 12,3 |").litres,null);
  const receipt=receiptFields("Test obchod\n24. 12. 2026\nTotal: 12.50 EUR");
  assert.deepEqual([receipt.name,receipt.date,receipt.amount,receipt.currency],["Test obchod","2026-12-24",12.5,"EUR"]);
  assert.equal(decodeDocument("Content-Type: text/plain\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVsbG8=","mail.eml"),"Hello");

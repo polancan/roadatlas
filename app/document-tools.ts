@@ -15,19 +15,43 @@ export function decodeDocument(text:string,name:string){
  return b;
  };return extract(text)
 }
+/** Correct only narrow OCR substitutions in a monetary suffix. Do not invent a
+ * currency from unrelated text or convert ambiguous amounts. */
+function moneySuffix(line:string){
+ return line.replace(/(\d)\s*K[¢čcČC]\s*$/u,"$1 Kč");
+}
+const totalLabel=/^(?:celkem|celková cena|k úhradě|total(?: amount)?|grand total|summe|gesamt|razem)(?=\s|[:=]|$)\s*[:=]?\s*/i;
+function totalValue(line:string){
+ const m=moneySuffix(line).match(/^(\d[\d .,]*?)(?:\s*([A-Z]{3}|€|Kč|£|\$))?\s*$/i);
+ if(!m)return null;
+ let n=m[1].trim().replace(/\s/g,"");const c=n.lastIndexOf(","),d=n.lastIndexOf(".");
+ if(c>d&&n.length-c<=3)n=n.replace(/\./g,"").replace(",",".");else if(d>c&&n.length-d<=3)n=n.replace(/,/g,"");else n=n.replace(/[.,]/g,"");
+ const amount=Number(n),raw=(m[2]||"").toUpperCase(),currency=({"€":"EUR","£":"GBP","$":"USD","KČ":"CZK"} as Record<string,string>)[raw]||raw;
+ if(!Number.isFinite(amount)||amount<0||raw&&!currencies.includes(currency))return null;
+ return {amount,currency};
+}
 export function receiptFields(text:string){
  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const total=lines.find(x=>/^(?:celkem|celková cena|k úhradě|total(?: amount)?|grand total|summe|gesamt|razem)\b/i.test(x))||"";
- const m=total.match(/(\d[\d .,]*)(?:\s*([A-Z]{3}|€|Kč|£|\$))?\s*$/i);
- let amount=0,currency="";
- if(m){let n=m[1].trim().replace(/\s/g,"");const c=n.lastIndexOf(","),d=n.lastIndexOf(".");if(c>d&&n.length-c<=3)n=n.replace(/\./g,"").replace(",",".");else if(d>c&&n.length-d<=3)n=n.replace(/,/g,"");else n=n.replace(/[.,]/g,"");amount=Number(n)||0;currency=({"€":"EUR","£":"GBP","$":"USD","KČ":"CZK"} as Record<string,string>)[(m[2]||"").toUpperCase()]||((m[2]||"").toUpperCase());if(!currencies.includes(currency))currency=""}
- return {name:(lines.find(x=>!/^\d|^(?:receipt|invoice|účtenka|faktura|doklad|tax invoice)/i.test(x))||"").slice(0,140),amount,currency,date:lines.map(parseDate).find(Boolean)||"",stay:parseConfirmation(text)};
+ // Only a clearly labelled total; a following line is accepted if it contains
+ // only a monetary amount. Contradictory totals are left for manual review.
+ const totals=lines.flatMap((line,i)=>{
+  if(!totalLabel.test(line))return [];
+  const rest=line.replace(totalLabel,"");
+  const v=totalValue(rest||lines[i+1]||"");
+  return v?[v]:[];
+ });
+ const distinct=[...new Map(totals.map(v=>[v.amount+"|"+v.currency,v])).values()];
+ const selected=distinct.length===1?distinct[0]:null;
+ return {name:(lines.find(x=>!/^\d|^(?:receipt|invoice|účtenka|faktura|doklad|tax invoice)/i.test(x))||"").slice(0,140),amount:selected?.amount??0,currency:selected?.currency??"",totalFound:!!selected,ambiguousTotal:distinct.length>1,date:lines.map(parseDate).find(Boolean)||"",stay:parseConfirmation(text)};
 }
 /** Extract only unambiguous fuel quantities; a unit price per litre is not a quantity. */
 export function fuelReceiptFields(text:string){
  const base=receiptFields(text),litres:number[]=[];
  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- for(const line of lines){
+ for(const raw of lines){
+  // Tesseract sometimes reads a lower-case litre symbol as a vertical bar.
+  // Only repair a decimal quantity on an explicit fuel-product line.
+  const line=/\b(?:diesel|nafta|benz[ií]n|petrol|gasoline|super|adblue)\b/i.test(raw)?raw.replace(/(\d+[.,]\d{1,3})\s*\|\s*$/,"$1 l"):raw;
   if(/(?:cena za|unit price|preis pro|price per|price\/|[€£$]|(?:Kč|EUR|CZK|PLN|SEK|NOK|DKK|CHF|GBP|USD)\s*\/\s*l)\s*$/i.test(line)&&!/\d\s*(?:l|lit(?:res?|rů?|er))\b/i.test(line))continue;
   if(/(?:kapacita|capacity|tankinhalt|tank capacity|cena za|unit price|preis pro|price per|cena\/l)/i.test(line))continue;
   const patterns=[/(?<![\d.,])(\d{1,4}(?:[.,]\d{1,3})?)\s*(?:lit(?:res?|ers?|er|rů|ry|ru)|l)\b(?!\s*\/)/gi,/(?:množství|quantity|litres?|liters?|liter|menge|objem)\s*[:=]?\s*(\d{1,4}(?:[.,]\d{1,3})?)\b/gi];
