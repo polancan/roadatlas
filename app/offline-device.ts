@@ -119,4 +119,4 @@ export async function syncDevice(onStatus:(s:string)=>void=()=>{},expected?:{wor
  onStatus(clean?"Synchronizováno.":"Nové místní změny čekají na další synchronizaci.");
  return {state:merged,revision,workspace:cloud.workspace,identity:cloud.identity,clean};
 }
-export function backupDevice(copy:DeviceCopy){const blob=new Blob([JSON.stringify(copy.current,null,2)],{type:"application/json"}),u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="roadatlas-offline-zaloha.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+export function backupDevice(copy:DeviceCopy){const blob=new Blob([JSON.stringify(copy.current,null,2)],{type:"application/json"}),u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="roadatlas-offline-zaloha.json";a.style.display="none";document.body.appendChild(a);try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}}
