@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {journeySchema,zoneSchema,type Journey,type Zone} from "../expedition/model";
 
 // Records are independently versioned and persisted. New modules add a schema
 // and a repository operation, not a column to the legacy whole-workspace JSON.
@@ -37,20 +38,22 @@ export const blankVehicle=():VehicleProfile=>({version:1,kind:"",fuels:[],euro:"
 export const blankTripProfile=():TripProfile=>({version:1,countries:[],accommodation:[],amenities:[],combinations:{},note:""});
 export const blankCombo=():Combination=>({trailer:""});
 export const blankRule=():TravelRule=>({version:1,name:"",country:"CZ",area:"",kind:"entry",effect:"check",conditions:{fuels:[],vehicleTypes:[],euroBelow:"",trailers:[],accommodation:[]},validFrom:"",validUntil:"",sourceUrl:"",checkedOn:"",note:"",archived:false});
-export const KINDS=["vehicle","trip","rule"] as const;
+export const KINDS=["vehicle","trip","rule","journey","zone"] as const;
 export type Kind=typeof KINDS[number];
-export type ValueMap={vehicle:VehicleProfile;trip:TripProfile;rule:TravelRule};
+export type ValueMap={vehicle:VehicleProfile;trip:TripProfile;rule:TravelRule;journey:Journey;zone:Zone};
 export type PlanningRecord<K extends Kind=Kind>={kind:K;id:string;revision:number;updatedAt:number;value:ValueMap[K]};
 const recordFields={id:recordId,revision:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER-1)};
 export const writeSchema=z.discriminatedUnion("kind",[
  z.object({...recordFields,kind:z.literal("vehicle"),value:vehicleSchema}).strict(),
  z.object({...recordFields,kind:z.literal("trip"),value:tripSchema}).strict(),
- z.object({...recordFields,kind:z.literal("rule"),value:ruleSchema}).strict()
+ z.object({...recordFields,kind:z.literal("rule"),value:ruleSchema}).strict(),
+ z.object({...recordFields,kind:z.literal("journey"),value:journeySchema}).strict(),
+ z.object({...recordFields,kind:z.literal("zone"),value:zoneSchema}).strict()
 ]);
 export function parseValue<K extends Kind>(kind:K,value:unknown):ValueMap[K]{
- const schemas={vehicle:vehicleSchema,trip:tripSchema,rule:ruleSchema};
+ const schemas={vehicle:vehicleSchema,trip:tripSchema,rule:ruleSchema,journey:journeySchema,zone:zoneSchema};
  return schemas[kind].parse(value) as ValueMap[K];
 }
-export const exportSchema=z.object({format:z.literal("roadatlas-planning-v1"),exportedAt:z.string(),records:z.array(writeSchema).max(500)}).strict().refine(v=>new Set(v.records.map(r=>r.kind+":"+r.id)).size===v.records.length,"Duplicitní záznam");
+export const exportSchema=z.object({format:z.enum(["roadatlas-planning-v1","roadatlas-planning-v2"]),exportedAt:z.string(),records:z.array(writeSchema).max(500)}).strict().refine(v=>new Set(v.records.map(r=>r.kind+":"+r.id)).size===v.records.length,"Duplicitní záznam").refine(v=>v.format==="roadatlas-planning-v2"||v.records.every(r=>r.kind!=="journey"&&r.kind!=="zone"),"V15 vyžaduje formát v2");
 export type PlanningExport=z.infer<typeof exportSchema>;
-export const toExport=(records:PlanningRecord[]):PlanningExport=>({format:"roadatlas-planning-v1",exportedAt:new Date().toISOString(),records:records.map(r=>({kind:r.kind,id:r.id,revision:r.revision,value:r.value}) as PlanningExport["records"][number])});
+export const toExport=(records:PlanningRecord[]):PlanningExport=>({format:records.some(r=>r.kind==="journey"||r.kind==="zone")?"roadatlas-planning-v2":"roadatlas-planning-v1",exportedAt:new Date().toISOString(),records:records.map(r=>({kind:r.kind,id:r.id,revision:r.revision,value:r.value}) as PlanningExport["records"][number])});

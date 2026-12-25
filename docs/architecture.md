@@ -62,3 +62,49 @@ Obnova nejprve ověří všechny soubory, zkopíruje je do dočasné složky a
 přejmenováním zachová předchozí data (data.before-restore-*). Při migraci
 z V13 musí být původní proces zastaven ručně; starší vydání tento zámek
 neznalo. Zálohy obsahují osobní data a nejsou šifrované samotnou aplikací.
+
+## V15 – geografické a expediční plánování
+
+Nové typy existujícího repozitáře `road_atlas_planning_records`:
+`zone` má stejné ID jako vlastní pravidlo, `journey` stejné ID jako výlet.
+Schéma D1 se nemění, při aktualizaci není potřeba znovu provádět migraci.
+Při importu musí být vazby na vozidla/výlety a pravidla platné; pravidlo
+a odpovídající zónu je možné vytvořit společně v atomickém importu.
+V14 plánovací JSON v1 je stále podporovaný; JSON s novými druhy má formát
+roadatlas-planning-v2. Starší verze V14 neumí tyto nové typy číst – před
+případným downgrade obnovit odpovídající starší snapshot, ne používat
+novější databázi ve staré aplikaci. Hlavní JSON a dokumenty jsou beze změny.
+Záznam je omezen na cca 63 kB hodnot a prostor na 500 záznamů / 10 MB
+hodnot; 12 MB limit importu kompaktního exportu. Velké geometrie je nutné
+zjednodušit před importem; staré záznamy se nemigrují ani nepřepisují.
+
+- `expedition/model.ts`: validace zón, GeoJSON, míst, paliv, cen a příplatků.
+  Podpora až 1 200 bodů Polygon/MultiPolygon, bez datové hranice, včetně
+  vnitřních prstenců. Ruční obdélník je orientační, nikoli oficiální hranice.
+  Není plný GIS validátor topologie. `geometry.ts` porovnává uloženou
+  zjednodušenou geometrii po silnici (trajekty vylučuje) a aproximuje
+  vzdálenost místa od trasy. Nenahrazuje přesný průjezd/geofencing.
+- `osm.ts`: samostatný adaptér veřejných mapových dat Overpass. Jen na
+  stisk tlačítka se odešlou zaokrouhlené souřadnice vybrané zastávky nebo zvoleného kilometru silniční trasy,
+  poloměr 2/5/10/20 km a typ hledání, nikoli jméno výletu, osobní údaje nebo
+  GPS historii. Dílčí výsledky/časový limit/chyby se označí; žádné dotazy na
+  pozadí nebo hromadné stahování. OSM zóny jsou jen bodoví kandidáti,
+  oficiální geometrii a podmínky zadává uživatel. Neověřená data neudělují
+  povolení k vjezdu/parkování/kempování ani nezaručují dostupnost paliva.
+- `planner.ts`: alternativní trasy přes stávající route-engine; ruční
+  trajekty zůstávají, náklady přes splitSummary a allTripCosts včetně
+  známek, ruční příplatky jsou pouze srovnání. Použití varianty aktualizuje
+  plánovanou trasu až po potvrzení a kontrole podpisu. Skutečné jízdy a
+  náklady se nemění. Vložení místa nesmí rozdělit vlastní trajekt.
+- Plán tankování je samostatný od evidence plná–plná. Výpočet na grafu
+  kompatibilních kandidátů používá dostupný dojezd, rezervu, spotřebu,
+  ručně zadané ceny/kurzy (jinak vlastní odhad) a vzdušný odstup. Nejlevnější
+  odhadované etapy nejsou navigační pokyn; skutečná zajížďka může být větší.
+  Chybějící profil, palivo, geometrie nebo nedostatečný dojezd se nesmí
+  interpretovat jako potvrzená cesta. Nulová silniční vzdálenost znamená
+  nulový plán pohonu. L, kg a kWh jsou oddělené jednotky.
+- Nadále funguje záloha kompletní lokální databáze + souborů z V14. Nové
+  údaje nejsou v offline cestovním deníku; vyžadují dostupné API.
+- Další adaptér: autoritativní registr zón s licencí, geometrií a platností,
+  data poskytovatelů cen a ověřené silniční zajížďky. Nepřidávat do
+  stávajícího směrování bez ověřitelného pokrytí.

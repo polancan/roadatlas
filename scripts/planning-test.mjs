@@ -3,7 +3,7 @@ import {createRequire} from "node:module";
 import {readFileSync} from "node:fs";
 import ts from "typescript";
 const require=createRequire(import.meta.url),cache={};
-function load(name){if(cache[name])return cache[name];const exports={};cache[name]=exports;const js=ts.transpileModule(readFileSync(new URL("../app/features/"+name+".ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;new Function("exports","require",js)(exports,id=>id==="./model"?load("planning/model"):id==="../planning/model"?load("planning/model"):require(id));return exports}
+function load(name){if(cache[name])return cache[name];const exports={};cache[name]=exports;const js=ts.transpileModule(readFileSync(new URL("../app/features/"+name+".ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;new Function("exports","require",js)(exports,id=>id==="./model"?load("planning/model"):id==="../planning/model"?load("planning/model"):id==="../expedition/model"?load("expedition/model"):require(id));return exports}
 const m=load("planning/model"),{evaluateRule}=load("planning/evaluate"),docs=load("documents/model");
 const rule={...m.blankRule(),name:"Synthetic QA / no legal claim",country:"DE",sourceUrl:"https://example.invalid",checkedOn:"2026-12-01",validFrom:"2026-01-01",validUntil:"2027-01-01",conditions:{...m.blankRule().conditions,fuels:["lpg"],euroBelow:"6",grossAboveKg:3000,accommodation:["wild"]}};
 const ctx={country:"DE",today:"2026-12-25",from:"2026-12-26",until:"2026-12-28",vehicle:{...m.blankVehicle(),fuels:["lpg","petrol"],euro:"5",grossKg:3400},trip:{...m.blankTripProfile(),accommodation:["wild"]},combination:{trailer:"none"}};

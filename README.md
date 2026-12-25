@@ -122,3 +122,15 @@ ani neurčuje povolený vjezd. Dokumenty: soukromé přílohy spravované vlastn
 prostoru, koš, stažení a trvalé odstranění. Oddělený JSON plánovacích záznamů
 se importuje po obnově hlavní zálohy bez přepsání existujících profilů.
 Podrobnosti a plán dalších migrací: [docs/architecture.md](docs/architecture.md).
+
+### V15 – zóny, kempy, alternativy tras a dojezd
+
+V Přípravě a pravidlech jsou čtyři nové záložky: **Emisní zóny** (vlastní
+GeoJSON a průnik s uloženou trasou; mapoví kandidáti OSM), **Kempy a noclehy**
+(vyhledání, vybavení, vlastní místa a vložení do itineráře), **Porovnání tras**
+(stávající směrovací engine, náklady, dálniční známky, původní trajekty),
+**Tankování a dojezd** (kompatibilní stanice, ruční ceny, rezerva a spotřeba).
+Žádná autoritativní legislativní databáze ani živé ceny; výpočet je orientační.
+Starší V14 JSON import je podporován, nové plánovací exporty jsou v2.
+Testy: `node scripts/expedition-test.mjs`, `node scripts/planning-test.mjs`
+a předchozí regresní testy. [Architektura](docs/architecture.md).

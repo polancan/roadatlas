@@ -1,8 +1,9 @@
 "use client";
-import {useEffect,useMemo,useRef,useState, type FormEvent, type ReactNode} from "react";
+import {useEffect,useMemo,useRef,useState,useCallback, type FormEvent, type ReactNode} from "react";
 import {Compass,Route as RouteIcon,Map as MapIcon,MapPin,CalendarDays,Wallet,Lightbulb,Settings,Plus,ChevronDown,ChevronLeft,ChevronRight,Clock,Car,Globe2,Check,Navigation,ExternalLink,Search,MoreHorizontal,X,Trash2,Pencil,ArrowUp,ArrowDown,CheckCircle2,Download,Upload,Cloud,CloudOff,Menu,Flag,NotebookPen,ListChecks,Fuel,Hotel,Landmark,Utensils,Trees,RotateCcw,MapPinned,LoaderCircle,FileJson,MapPinPlus,Copy,AlertCircle,Camera,BedDouble,Images,Users,History,CheckCircle,BarChart3,MapPinned as ToolsIcon} from "lucide-react";
 import Map from "./map";
 import PlanningPage from "./features/planning/planning-page";
+import type {Place} from "./features/expedition/model";
 import DocumentsPage from "./features/documents/documents-page";
 import {ShieldCheck,FolderOpen} from "lucide-react";
 import {parseBackup,MAX_BACKUP_FILE_BYTES} from "./backup-model";
@@ -25,7 +26,7 @@ import WorkspacePanel,{WorkspaceSwitcher,workspaceLink} from "./workspace-panel"
 import {workspaceQuery,type Workspace,type Identity} from "./workspace-model";
 import {hasGPS,type Photo} from "./photo-model";
 import {blankStay,type Stay} from "./stay-model";
-import {uid,initialState,blankTrip,kinds,tripDays,fmt,money,duration,countryName,flag,dateLabel,dayLabel,statusLabel,stopColor,mapUrl,directionsUrl,getRoute,routeKey,plannedRouteKey,legKey,roadDistance,type Trip,type Stop,type State,type Coord,type Cost,type Person} from "./model";
+import {uid,initialState,blankTrip,kinds,tripDays,fmt,money,duration,countryName,flag,dateLabel,dayLabel,statusLabel,stopColor,mapUrl,directionsUrl,getRoute,routeKey,plannedRouteKey,legKey,roadDistance,type Trip,type Stop,type State,type Coord,type Cost,type Person,type Route,legPlan} from "./model";
 type Page="planning"|"documents"|"garage"|"road"|"trips"|"atlas"|"ideas"|"budget"|"settings"|"photos"|"stays"|"workspaces"|"tools"|"stats";
 type Modal={type:"trip";trip:Trip}|{type:"stop";stop:Stop}|{type:"country";code:string}|{type:"idea";id?:string;name:string;country:string;note:string}|{type:"cost";cost:Cost};
 const nav=[{id:"road",label:"Na cestě",icon:Navigation},{id:"trips",label:"Moje výlety",icon:RouteIcon},{id:"atlas",label:"Navštívené země",icon:Globe2},{id:"photos",label:"Fotografie",icon:Camera},{id:"stays",label:"Ubytování",icon:BedDouble},{id:"ideas",label:"Inspirace a nápady",icon:Lightbulb},{id:"budget",label:"Rozpočet cest",icon:Wallet},{id:"tools",label:"Cestovní nástroje",icon:ToolsIcon},{id:"garage",label:"Moje garáž",icon:Car},{id:"planning",label:"Příprava a pravidla",icon:ShieldCheck},{id:"documents",label:"Dokumenty",icon:FolderOpen},{id:"stats",label:"Statistiky",icon:BarChart3},{id:"workspaces",label:"Uživatelé a sdílení",icon:Users}] as const;
@@ -75,6 +76,7 @@ export default function Home(){
  const [state,setStateRaw]=useState<State>(initialState),[page,setPage]=useState<Page>("trips"),[active,setActive]=useState(""),[day,setDay]=useState(0),[selected,setSelected]=useState(""),[modal,setModal]=useState<Modal|null>(null),[adding,setAdding]=useState(false),[sync,setSync]=useState("Načítám"),[ready,setReady]=useState(false),[routeBusy,setRouteBusy]=useState(false),[notice,setNotice]=useState(""),[menu,setMenu]=useState(false),[tripMenu,setTripMenu]=useState(false),[countryCodes,setCountryCodes]=useState<string[]>([]),[countryQuery,setCountryQuery]=useState(""),[countryFilter,setCountryFilter]=useState("all"),[checkLabel,setCheckLabel]=useState("");
  const [photos,setPhotos]=useState<Photo[]>([]),[photosLoading,setPhotosLoading]=useState(true),[photosError,setPhotosError]=useState(""),[selectedPhoto,setSelectedPhoto]=useState(""),[confirmation,setConfirmation]=useState<{title:string;body:string;run:()=>void;label?:string}|null>(null),[loadBlocked,setLoadBlocked]=useState(false);
  const [currentWorkspace,setCurrentWorkspace]=useState<Workspace>({id:"mine",name:"Můj soukromý atlas",role:"owner"}),[spaces,setSpaces]=useState<Workspace[]>([]),[identity,setIdentity]=useState<Identity|null>(null),[revision,setRevision]=useState(0),[routeMode,setRouteMode]=useState<"plan"|"actual">("plan"),[legacyPending,setLegacyPending]=useState(false),[conflict,setConflict]=useState(false),[loadError,setLoadError]=useState(""),[selectedLeg,setSelectedLeg]=useState<number|null>(null),[routeProgress,setRouteProgress]=useState(""),[routeError,setRouteError]=useState("");
+ const preparationDirty=useRef(false);const setPreparationDirty=useCallback((dirty:boolean)=>{preparationDirty.current=dirty},[]);
  const file=useRef<HTMLInputElement>(null),saveCounter=useRef(0),dirtyRef=useRef(false),writeAllowed=useRef(false),saveQueue=useRef<Promise<void>>(Promise.resolve()),revisionRef=useRef(0),workspaceRef=useRef("mine"),cloudBase=useRef<State>(initialState);
  const [draftStay,setDraftStay]=useState<Stay|null>(null),[backup,setBackup]=useState<Backup|null>(null);
  useEffect(()=>()=>{if(backup?.url)setTimeout(()=>URL.revokeObjectURL(backup.url),60000)},[backup]);
@@ -83,7 +85,7 @@ export default function Home(){
  function ask(title:string,body:string,run:()=>void,label?:string){setConfirmation({title,body,run,label})}
  const refreshPhotos=()=>{setPhotosLoading(true);setPhotosError("");fetch("/api/photos"+workspaceQuery(workspaceRef.current),{cache:"no-store",signal:AbortSignal.timeout(15000)}).then(async r=>{const v:any=await r.json();if(!r.ok||!Array.isArray(v.photos))throw Error(v.error||"Chyba načtení galerie.");setPhotos(v.photos)}).catch(e=>{setPhotos([]);setPhotosError(e instanceof Error?e.message:"Fotogalerii se nepodařilo načíst.")}).finally(()=>setPhotosLoading(false))};
  function refreshSpaces(){fetch("/api/workspaces",{cache:"no-store"}).then(async r=>{const j:any=await r.json();if(r.ok&&Array.isArray(j.workspaces))setSpaces(j.workspaces)}).catch(()=>{})}
- function switchSpace(id:string){if(id===currentWorkspace.id)return;if(dirtyRef.current){toast("Nejdříve počkejte na uložení změn. Při chybě exportujte zálohu a obnovte stránku.");return}location.assign(workspaceLink(id))}
+ function switchSpace(id:string){if(id===currentWorkspace.id)return;if(preparationDirty.current&&!confirm("Přepnout prostor bez uložení plánu přípravy?"))return;if(dirtyRef.current){toast("Nejdříve počkejte na uložení změn. Při chybě exportujte zálohu a obnovte stránku.");return}location.assign(workspaceLink(id))}
  function upsertPhoto(p:Photo){setPhotos(v=>[p,...v.filter(x=>x.id!==p.id)].sort((a,b)=>b.createdAt-a.createdAt))}
  function openPhoto(id:string){setSelectedPhoto(id);navigate("photos")}
  useEffect(()=>{let mounted=true;const wanted=new URLSearchParams(location.search).get("workspace")||"mine";workspaceRef.current=wanted;
@@ -104,10 +106,21 @@ export default function Home(){
  const countries=useMemo(()=>countryCodes.map(code=>({code,name:countryName(code)})).sort((a,b)=>a.name.localeCompare(b.name,"cs")),[countryCodes]);
  const seenCodes=state.visited.map(c=>c.code);const filteredCountries=countries.filter(c=>c.name.toLocaleLowerCase("cs").includes(countryQuery.toLocaleLowerCase("cs"))&&(countryFilter==="all"||(countryFilter==="seen"?seenCodes.includes(c.code):!seenCodes.includes(c.code))));
  function updateTrip(id:string,fn:(t:Trip)=>Trip){setState(s=>({...s,trips:s.trips.map(t=>t.id===id?fn(t):t)}))}
+ function applyExpeditionRoute(id:string,expected:string,routing:Trip["routing"],route:Route){
+ const t=state.trips.find(t=>t.id===id);if(!t||!writeAllowed.current||dirtyRef.current||plannedRouteKey(t)!==expected||route.signature!==plannedRouteKey({...t,routing})){toast("Trasa nebo prostor se změnily. Přepočítejte variantu.");return false}
+ if(!setState(s=>({...s,trips:s.trips.map(x=>x.id===id&&plannedRouteKey(x)===expected?{...x,routing,route,demo:false}:x)})))return false;toast("Varianta uložena jako plánovaná trasa.");return true;
+ }
+ function insertExpeditionPlace(id:string,expected:string,after:string,place:Place){
+ const t=state.trips.find(t=>t.id===id),i=t?.stops.findIndex(s=>s.id===after)??-1;if(!t||i<0||!writeAllowed.current||dirtyRef.current||plannedRouteKey(t)!==expected){toast("Výlet se změnil. Načtěte aktuální plán.");return false}
+ if(t.stops.length>=100){toast("Limit 100 zastávek.");return false}if(t.stops[i+1]&&legPlan(t,t.stops[i],t.stops[i+1]).ferry){toast("Nelze vložit zastávku mezi terminály ručně zvoleného trajektu. Vyberte jinou etapu.");return false}
+ if(t.stops.some(s=>s.source==="expedition:"+place.id)){toast("Místo je již v itineráři.");return false}
+ const stop:Stop={id:uid(),name:place.name,lat:place.coord[0],lng:place.coord[1],day:t.stops[i].day,time:"",kind:["fuel","charging"].includes(place.kind)?"Zastávka":"Ubytování",note:place.note,source:"expedition:"+place.id};
+ if(!setState(s=>({...s,trips:s.trips.map(x=>x.id===id&&plannedRouteKey(x)===expected?{...x,stops:[...x.stops.slice(0,i+1),stop,...x.stops.slice(i+1)],route:undefined,demo:false}:x)})))return false;toast("Zastávka přidána do plánu. Přepočítejte trasu.");return true;
+ }
  function patchTrip(x:Partial<Trip>){if(trip)updateTrip(trip.id,t=>({...t,...x,demo:false}))}
  function applySynced(s:State,rev:number){if(dirtyRef.current){toast("V otevřeném editoru jsou novější změny. Obnovte po uložení.");return}cloudBase.current=s;revisionRef.current=rev;setRevision(rev);setStateRaw(s);setSync("Uloženo v cloudu")}
- function chooseTrip(id:string){setRouteMode("plan");setActive(id);setDay(0);setSelected("");setTripMenu(false);setAdding(false);setPage("trips")}
- function navigate(p:Page){window.scrollTo({top:0});setPage(p);setMenu(false);setAdding(false);setTripMenu(false);if(p!=="photos")setSelectedPhoto("")}
+ function chooseTrip(id:string){if(preparationDirty.current&&!confirm("Opustit neuložený plán přípravy?"))return;setRouteMode("plan");setActive(id);setDay(0);setSelected("");setTripMenu(false);setAdding(false);setPage("trips")}
+ function navigate(p:Page){if(p!=="planning"&&preparationDirty.current&&!confirm("Opustit neuložený plán přípravy?"))return;window.scrollTo({top:0});setPage(p);setMenu(false);setAdding(false);setTripMenu(false);if(p!=="photos")setSelectedPhoto("")}
  function toast(s:string){setNotice(s);setTimeout(()=>setNotice(v=>v===s?"":v),5500)}
  function saveTrip(t:Trip){setState(s=>({...s,trips:s.trips.some(x=>x.id===t.id)?s.trips.map(x=>x.id===t.id?t:x):[t,...s.trips]}));chooseTrip(t.id);setModal(null)}
  function saveStop(s:Stop){if(!trip)return;const actualMode=routeMode==="actual";updateTrip(trip.id,t=>{const old=actualMode?t.actualStops||[]:t.stops;const next=(old.some(x=>x.id===s.id)?old.map(x=>x.id===s.id?s:x):[...old,s]).sort((a,b)=>a.day-b.day);return actualMode?{...t,actualStops:next,actualRoute:undefined}:{...t,demo:false,stops:next,route:undefined}});setSelected(s.id);setDay(s.day);setModal(null);setAdding(false)}
@@ -153,7 +166,7 @@ export default function Home(){
  {conflict&&<div className="error-box">Někdo mezitím uložil změnu. Vaše neuložené změny zůstávají na obrazovce. <button className="btn secondary" onClick={exportData}>Exportovat zálohu</button><button className="btn secondary" onClick={()=>{dirtyRef.current=false;location.reload()}}>Načíst aktuální verzi</button></div>}
  {legacyPending&&<div className="form-message">Prohlížeč obsahuje starší neuloženou kopii. <button className="btn secondary" onClick={exportLegacy}>Stáhnout starší zálohu</button></div>}
  {loadBlocked&&<div className="error-box">{loadError||"Uložené výlety se nepodařilo bezpečně načíst."} Změny jsou vypnuté. <a className="btn primary" href="/offline-journal.html">Otevřít offline deník</a> <a className="btn secondary" href="/">Můj atlas</a> <button className="btn secondary" onClick={()=>location.reload()}>Načíst znovu</button></div>}
- {page==="planning"&&<PlanningPage key={currentWorkspace.id} state={state} trip={trip} workspace={currentWorkspace.id} readOnly={readOnly||loadBlocked||conflict||!ready||dirtyRef.current} countries={countryCodes} onGarage={()=>navigate("garage")}/>}
+ {page==="planning"&&<PlanningPage key={currentWorkspace.id} state={state} trip={trip} workspace={currentWorkspace.id} readOnly={readOnly||loadBlocked||conflict||!ready||dirtyRef.current} countries={countryCodes} onGarage={()=>navigate("garage")} applyRoute={applyExpeditionRoute} insertPlace={insertExpeditionPlace} onPlanDirty={setPreparationDirty}/>}
  {page==="documents"&&<DocumentsPage key={currentWorkspace.id} state={state} workspace={currentWorkspace.id} owner={currentWorkspace.role==="owner"} readOnly={readOnly||loadBlocked||conflict||!ready||dirtyRef.current} activeTrip={trip?.id}/>}
  {page==="garage"&&<GaragePage state={state} change={setState} readOnly={readOnly||loadBlocked||conflict} workspace={currentWorkspace.id} onTrip={chooseTrip} countries={countryCodes}/>}
  {page==="road"&&<OnRoad trip={trip} trips={state.trips} select={id=>{setActive(id);setDay(0);setSelected("")}} patch={patchTrip} readOnly={readOnly||loadBlocked||conflict} workspace={currentWorkspace.id} sync={sync} offlinePanel={<DevicePanel state={state} revision={revision} workspace={currentWorkspace} identity={identity} blocked={!ready||readOnly||loadBlocked||conflict||dirtyRef.current} onSynced={applySynced} compact/>} onNew={()=>setModal({type:"trip",trip:blankTrip()})} onPlace={startActual} onStay={()=>{if(trip){const s=blankStay(trip),date=new Date().toLocaleDateString("sv-SE"),tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);setDraftStay({...s,checkin:date,checkout:tomorrow.toLocaleDateString("sv-SE"),status:"done"})}}} onExpense={()=>setModal({type:"cost",cost:{id:uid(),name:"",category:"Ostatní",planned:0,actual:0,date:new Date().toLocaleDateString("sv-SE")}})} onPhotos={()=>navigate("photos")} onTools={()=>navigate("tools")} onGarage={()=>navigate("garage")} onActual={()=>{setRouteMode("actual");setDay(0);navigate("trips")}}/>}
