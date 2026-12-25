@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import ts from "typescript";
 const tmp=mkdtempSync(join(tmpdir(),"roadatlas-tests-"));
 try {
- for(const name of ["model","photo-model","stay-model","travel-tools-model","document-tools","offline-pack","split-model","offline-device","garage-model"]){
+ for(const name of ["model","photo-model","stay-model","travel-tools-model","document-tools","offline-pack","split-model","offline-device","garage-model","live-model"]){
   const source=readFileSync(new URL("../app/"+name+".ts",import.meta.url),"utf8");
   writeFileSync(join(tmp,name+".js"),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)
  }
@@ -78,5 +78,11 @@ try {
  const history=vehicleHistory({version:1,trips:[tripA,tripB],visited:[],ideas:[],garage:[car]},car);
  assert.equal(history.km,1400);assert.equal(history.litres,105);assert.equal(history.consumption,7.5);assert.equal(history.entries.length,5);
  assert.equal(linkVehicle({...base,garage:[car]},t.id,"default",car.id).trips[0].defaultGarageId,car.id);
+ const {validPoint,appendLive,liveSegments,liveStatus,LIVE_LIMIT}=req("./live-model.js");
+ const now=Date.now(),a={lat:50,lng:15,at:now-1000,accuracy:8};
+ assert.ok(validPoint(a,now,now-2000));assert.ok(!validPoint({...a,lat:92},now,now-2000));assert.ok(!validPoint({...a,accuracy:1001},now,now-2000));assert.ok(!validPoint({...a,at:now-200000},now,now-300000));
+ assert.deepEqual(appendLive([a],a),[a]);const b=appendLive([a],{...a,lat:51,at:now+121000});assert.equal(b[1].gap,true);assert.equal(liveSegments(b).length,2);
+ let track=[];for(let i=0;i<2000;i++)track=appendLive(track,{...a,at:now+i*10000});assert.ok(track.length<=LIVE_LIMIT);assert.equal(track.at(-1).at,now+1999*10000);
+ assert.equal(liveStatus({points:[a]},now),"Aktuální poloha");assert.equal(liveStatus({points:[a]},now+200000),"Poslední známá poloha");
  console.log("RoadAtlas: currency, distance, fuel, receipt, EML, photo grouping, offline import, export escaping, statistics and settlement tests passed.");
 } finally {rmSync(tmp,{recursive:true,force:true})}

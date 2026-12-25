@@ -22,6 +22,13 @@
       "when": 1798141831209,
       "tag": "0002_harsh_zombie",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798185529560,
+      "tag": "0003_zippy_amphibian",
+      "breakpoints": true
     }
   ]
 }

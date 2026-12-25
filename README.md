@@ -88,3 +88,9 @@ Samostatná licence pro vlastní projekt zatím nebyla stanovena. Licence přiba
 - OCR tachometru vyhledává celkový stav km, nikoli denní počítadlo; výsledek je třeba zkontrolovat. OCR modely se při přípravě deníku uloží na zařízení.
 - Garáž propojuje vozidla napříč výlety, historii tankování a váženou spotřebu podle skutečně měřených kilometrů.
 - `ios/` obsahuje samostatný SwiftUI/CoreLocation GPS záznamník pro pozadí s ručním spuštěním a exportem GPX bez připojení. GPX lze importovat online i offline. Projekt je připravený ke sestavení a podepsání v Xcode; není distribuovanou aplikací a nebyl zatím ověřen na fyzickém iPhonu.
+
+## V8 – Android a posádky naživo
+
+- V režimu Na cestě lze dobrovolně sdílet aktuální GPS a dočasnou trasu s oprávněnými účty stejného prostoru u vybraného výletu. Samostatný prostor pro každý výlet/skupinu omezuje publikum. Každá relace má vlastní značku posádky, vozidlo, čas poslední polohy a expiraci (1–24 h). Ukončení maže relaci; vypršené relace nejsou vráceny API a při dalších požadavcích se fyzicky promazávají. Pokud server nelze při ukončení kontaktovat, poslední známá poloha zůstává dostupná do potvrzení nebo expirace.
+- Webová živá poloha vyžaduje otevřenou aktivní stránku, GPS a připojení. Když je signál nedostupný, mapa výslovně označí poslední známou polohu. Celá přesnější GPX stopa se do itineráře importuje samostatně.
+- Native iOS (`ios/`) a Android (`android/`) samostatně ukládají GPS při navigaci; zdrojové projekty nejsou distribuované aplikace. Nativní živá synchronizace není hotová: soukromý Sites dispatch vyžaduje přihlášení nebo servisní přístup; servisní token nesmí být předán mobilním klientům. Nutná bezpečná autentizace/párování a dostupný endpoint. Oprávnění webu se nemění.

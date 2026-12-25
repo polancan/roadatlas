@@ -23,3 +23,7 @@ První samostatná nativní část RoadAtlasu pro skutečný záznam trasy na po
 Tento zdrojový projekt nebyl sestaven ani podepsán v Xcode v linuxovém prostředí. Nejedná se o hotovou nainstalovanou nebo publikovanou aplikaci z App Store.
 
 Na fyzickém iPhonu otestujte alespoň: 1) běh 15–30 minut v jiné navigační aplikaci, 2) zamčený displej, 3) režim Letadlo s funkční GPS, 4) pozastavení/pokračování, 5) záznam s odebraným oprávněním, 6) vynucené ukončení a obnovu, 7) sdílení GPX a import do offline i online RoadAtlasu. Porovnejte GPS vzdálenost s tachometrem a ověřte, zda při ztrátě polohy vznikne mezera, nikoli fiktivní přímá trasa.
+
+## Android a živé sdílení
+
+Android má vlastní projekt v `../android/`. Obě nativní aplikace v této verzi pořizují offline GPS stopu a exportují GPX. Webová funkce Posádky naživo sdílí polohu pouze z otevřené webové stránky mezi členy oprávněného prostoru; přímé nativní přenosy na pozadí vyžadují bezpečné spárování zařízení a dostupné API. Nepřidávejte do klientů servisní token soukromého hostingu.
