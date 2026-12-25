@@ -23,6 +23,34 @@ export function receiptFields(text:string){
  if(m){let n=m[1].trim().replace(/\s/g,"");const c=n.lastIndexOf(","),d=n.lastIndexOf(".");if(c>d&&n.length-c<=3)n=n.replace(/\./g,"").replace(",",".");else if(d>c&&n.length-d<=3)n=n.replace(/,/g,"");else n=n.replace(/[.,]/g,"");amount=Number(n)||0;currency=({"€":"EUR","£":"GBP","$":"USD","KČ":"CZK"} as Record<string,string>)[(m[2]||"").toUpperCase()]||((m[2]||"").toUpperCase());if(!currencies.includes(currency))currency=""}
  return {name:(lines.find(x=>!/^\d|^(?:receipt|invoice|účtenka|faktura|doklad|tax invoice)/i.test(x))||"").slice(0,140),amount,currency,date:lines.map(parseDate).find(Boolean)||"",stay:parseConfirmation(text)};
 }
+/** Extract only unambiguous fuel quantities; a unit price per litre is not a quantity. */
+export function fuelReceiptFields(text:string){
+ const base=receiptFields(text),litres:number[]=[];
+ const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ for(const line of lines){
+  if(/(?:cena za|unit price|preis pro|price per|price\/|[€£$]|(?:Kč|EUR|CZK|PLN|SEK|NOK|DKK|CHF|GBP|USD)\s*\/\s*l)\s*$/i.test(line)&&!/\d\s*(?:l|lit(?:res?|rů?|er))\b/i.test(line))continue;
+  if(/(?:kapacita|capacity|tankinhalt|tank capacity|cena za|unit price|preis pro|price per|cena\/l)/i.test(line))continue;
+  const patterns=[/(?<![\d.,])(\d{1,4}(?:[.,]\d{1,3})?)\s*(?:lit(?:res?|ers?|er|rů|ry|ru)|l)\b(?!\s*\/)/gi,/(?:množství|quantity|litres?|liters?|liter|menge|objem)\s*[:=]?\s*(\d{1,4}(?:[.,]\d{1,3})?)\b/gi];
+  for(const re of patterns)for(const m of line.matchAll(re)){
+   if(/(?:\/|\bper\s+|\bza\s+)\s*$/i.test(line.slice(0,m.index)))continue;
+   if(/^(?:[.,]\d|\s*\/)/.test(line.slice(m.index!+m[0].length)))continue;
+   const n=Number(m[1].replace(",","."));if(n>0&&n<=2000&&!litres.includes(n))litres.push(n);
+  }
+ }
+ const odo=lines.map(x=>x.match(/(?:tachometr|odometer|kilometerstand)\s*[:=]?\s*(\d[\d .]{0,10})/i)?.[1]).filter(Boolean).map(x=>Number(x!.replace(/[ .]/g,""))).filter(x=>Number.isSafeInteger(x)&&x>=0&&x<=10000000);
+ return {...base,litres:litres.length===1?litres[0]:null,ambiguousLitres:litres.length>1,odometer:odo.length===1?odo[0]:null};
+}
+export async function receiptCanvas(file:File,maxDimension=2600){
+ if(file.size>20_000_000)throw Error("Snímek je příliš velký (max. 20 MB).");
+ let image:ImageBitmap|HTMLImageElement;
+ let url="";
+ try{try{image=await createImageBitmap(file)}catch{url=URL.createObjectURL(file);image=await new Promise<HTMLImageElement>((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error("Snímek nelze otevřít. Zkuste JPG nebo PNG."));img.src=url})}
+ const scale=Math.min(1,maxDimension/Math.max(image.width,image.height));
+ const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+ const c=canvas.getContext("2d");if(!c)throw Error("Snímek nelze zpracovat.");c.fillStyle="white";c.fillRect(0,0,canvas.width,canvas.height);c.drawImage(image,0,0,canvas.width,canvas.height);if("close" in image)image.close();return canvas;
+ }finally{if(url)URL.revokeObjectURL(url)}
+}
+export async function receiptJpeg(file:File){const canvas=await receiptCanvas(file);try{return await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b&&b.size<=5_000_000?resolve(b):reject(Error("Fotografii dokladu se nepodařilo zmenšit.")),"image/jpeg",.88))}finally{canvas.width=0;canvas.height=0}}
 let ocrScript:Promise<any>|undefined;
 function loadOCR(){
  const w=window as any;if(w.Tesseract)return Promise.resolve(w.Tesseract);
@@ -30,16 +58,11 @@ function loadOCR(){
 }
 /** Local OCR: recognition happens inside a same-origin Web Worker; no image is transmitted. */
 export async function localOCR(file:File,languages="ces+eng",onProgress:(message:string)=>void=()=>{}){
- if(file.size>12_000_000)throw Error("Snímek je příliš velký (max. 12 MB).");
- const img=await createImageBitmap(file);
- let worker:any;const canvas=document.createElement("canvas");
+ let worker:any;const canvas=await receiptCanvas(file);
  try{
- const scale=Math.min(1,2600/Math.max(img.width,img.height));
- canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
- const c=canvas.getContext("2d");if(!c)throw Error("Snímek nelze zpracovat.");c.fillStyle="white";c.fillRect(0,0,canvas.width,canvas.height);c.drawImage(img,0,0,canvas.width,canvas.height);
  onProgress("Načítám OCR modul…");const t=await loadOCR();if(!t?.createWorker)throw Error("OCR modul není dostupný.");
  const origin=location.origin;
  worker=await t.createWorker(languages,1,{workerPath:origin+"/ocr/worker.min.js",corePath:origin+"/ocr/tesseract-core-lstm.wasm.js",langPath:origin+"/ocr",workerBlobURL:false,cacheMethod:"none",logger:(m:any)=>onProgress(m.status==="recognizing text"?"Rozpoznávám text: "+Math.round(m.progress*100)+" %":"Připravuji rozpoznávání…")});
  const result=await worker.recognize(canvas);return String(result?.data?.text||"").trim();
- }finally{img.close();if(worker)await worker.terminate();canvas.width=0;canvas.height=0;}
+ }finally{if(worker)await worker.terminate();canvas.width=0;canvas.height=0;}
 }

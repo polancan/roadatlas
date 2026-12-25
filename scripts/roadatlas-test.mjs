@@ -12,8 +12,8 @@ try {
  }
  const req=createRequire(join(tmp,"test.cjs"));
  const {blankTrip}=req("./model.js");
- const {czk,distance,fuelSummary,photoSuggestions,actualDistance,stats}=req("./travel-tools-model.js");
- const {receiptFields,decodeDocument}=req("./document-tools.js");
+ const {czk,distance,fuelSummary,validateFuelLog,photoSuggestions,actualDistance,stats}=req("./travel-tools-model.js");
+ const {receiptFields,fuelReceiptFields,decodeDocument}=req("./document-tools.js");
  const {packHtml,readOffline}=req("./offline-pack.js");
  const {splitSummary}=req("./split-model.js");
  const t={...blankTrip(),id:"test-trip",name:"Test <script>alert(1)</script>",start:"2027-01-01"};
@@ -22,6 +22,25 @@ try {
  const fuel=[{id:"l1",full:true,odometer:100000,litres:40,amount:60,rate:25},{id:"l2",full:false,odometer:100200,litres:10,amount:400,rate:1},{id:"l3",full:true,odometer:100500,litres:25,amount:1000,rate:1}];
  assert.equal(fuelSummary(fuel).consumption,7);
  assert.equal(fuelSummary(fuel).cost,2900);
+ const start={id:"start",vehicleId:"a",phase:"start",date:"2027-01-01",odometer:120000,litres:0,amount:0,rate:1,currency:"CZK",full:true,note:"",costId:""};
+ const fill={...start,id:"fill",phase:"fill",date:"2027-01-02",odometer:120400,litres:35,amount:1400,full:false,costId:"c1"};
+ const end={...fill,id:"end",phase:"end",date:"2027-01-03",odometer:120900,litres:25,amount:1050,full:true,costId:"c2"};
+ assert.equal(validateFuelLog(start,[]),"");assert.equal(validateFuelLog(fill,[start]),"");assert.equal(validateFuelLog(end,[start,fill]),"");
+ assert.equal(fuelSummary([start,fill]).consumption,null);
+ const closed=fuelSummary([end,fill,start]);assert.equal(closed.km,900);assert.equal(closed.consumedLitres,60);assert.ok(Math.abs(closed.consumption-6.666666666667)<.00001);assert.equal(closed.complete,true);assert.equal(closed.cost,2450);
+ assert.equal(actualDistance({...t,fuelLogs:[start,fill,end]}).km,900);
+ assert.equal(actualDistance({...t,vehicles:[{id:"a"},{id:"b"}],fuelLogs:[start,fill,end]}).km,0);
+ assert.ok(validateFuelLog({...start,id:"duplicate"},[start]));
+ assert.ok(validateFuelLog({...end,odometer:120000},[start,fill]));
+ assert.ok(validateFuelLog({...fill,id:"later",odometer:121000},[start,fill,end]));
+ assert.ok(validateFuelLog({...fill,litres:NaN},[start]));
+ assert.ok(validateFuelLog({...fill,currency:"EUR",rate:0},[start]));
+ const fuelReceipt=fuelReceiptFields("Čerpací stanice\n24. 12. 2026\nMnožství: 42,15 l\nCena za 1 l: 38,50 Kč\nCelkem: 1622,78 Kč");
+ assert.equal(fuelReceipt.litres,42.15);assert.equal(fuelReceipt.amount,1622.78);assert.equal(fuelReceipt.currency,"CZK");
+ assert.equal(fuelReceiptFields("Diesel 35.20 L\nPrice 1.60 EUR/l\nTotal 56.32 EUR").litres,35.2);
+ assert.equal(fuelReceiptFields("Diesel 35 L\nAdBlue 10 L").litres,null);
+ assert.equal(fuelReceiptFields("Tank capacity 55 L\nUnit price 1.50 EUR/l").litres,null);
+ assert.equal(fuelReceiptFields("Tachometr: 120 900 km\n35 l").odometer,120900);
  const receipt=receiptFields("Test obchod\n24. 12. 2026\nTotal: 12.50 EUR");
  assert.deepEqual([receipt.name,receipt.date,receipt.amount,receipt.currency],["Test obchod","2026-12-24",12.5,"EUR"]);
  assert.equal(decodeDocument("Content-Type: text/plain\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVsbG8=","mail.eml"),"Hello");

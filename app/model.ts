@@ -6,7 +6,7 @@ export type Person={id:string;name:string;vehicleId?:string};
 export type Vehicle={id:string;name:string;consumption:number;fuelPrice:number;manualKm?:number};
 export type Route={geometry:Coord[];km:number;hours:number;signature:string;legs?:{km:number;hours:number}[]};
 export type GpxTrack={id:string;name:string;segments:Coord[][];km:number;pointCount:number;start?:string;end?:string};
-export type FuelLog={id:string;vehicleId:string;date:string;odometer:number;litres:number;amount:number;currency:string;rate:number;full:boolean;note:string;costId:string};
+export type FuelLog={id:string;vehicleId:string;date:string;odometer:number;litres:number;amount:number;currency:string;rate:number;full:boolean;note:string;costId:string;phase?:"start"|"fill"|"end";receiptId?:string};
 export type Trip={id:string;name:string;start:string;end:string;status:"planned"|"done"|"idea";description:string;stops:Stop[];route?:Route;consumption:number;fuelPrice:number;manualKm:number;costs:Cost[];checklist:{id:string;label:string;done:boolean}[];notes:string;demo?:boolean;actualStops?:Stop[];actualRoute?:Route;actualKm?:number;people?:Person[];vehicles?:Vehicle[];tracks?:GpxTrack[];fuelLogs?:FuelLog[]};
 export type State={stays?:Stay[];version:1;trips:Trip[];visited:{code:string;date:string;note:string}[];ideas:{id:string;name:string;country:string;note:string}[]};
 export const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);

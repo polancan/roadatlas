@@ -37,6 +37,45 @@ export function photoSuggestions(trip:Trip,photos:Photo[]):Stop[]{
  out.push({id:uid(),name:(p.place||p.caption||p.name).slice(0,150),lat:p.lat,lng:p.lng,day:dayOf(trip,d),time:d?p.capturedAt.slice(11,16):"",kind:"Zastávka",visitedOn:d,note:"Místo z fotodeníku",photoIds:[p.id],source:"photo"})
  }return out;
 }
-export function actualDistance(t:Trip){if(t.actualKm&&t.actualKm>0)return {km:t.actualKm,source:"Tachometr"};if(t.tracks?.length)return {km:t.tracks.reduce((a,x)=>a+x.km,0),source:"GPS (GPX)"};return {km:0,source:"Bez měření"}}
-export function fuelSummary(logs:FuelLog[]){const sorted=[...logs].sort((a,b)=>a.odometer-b.odometer||a.date.localeCompare(b.date));const first=sorted.findIndex(x=>x.full),last=sorted.findLastIndex(x=>x.full);const km=first>=0&&last>first?sorted[last].odometer-sorted[first].odometer:0;return {litres:logs.reduce((a,x)=>a+x.litres,0),cost:logs.reduce((a,x)=>a+czk(x.amount,x.rate),0),km,consumption:km>0?sorted.slice(first+1,last+1).reduce((a,x)=>a+x.litres,0)*100/km:null}}
+export function fuelSummary(logs:FuelLog[]){
+ const sorted=[...logs].sort((a,b)=>a.odometer-b.odometer||(a.date||"").localeCompare(b.date||"")||(a.phase==="start"?-1:b.phase==="start"?1:a.phase==="end"?1:b.phase==="end"?-1:0));
+ const explicit=sorted.findIndex(x=>x.phase==="start");
+ const first=explicit>=0?explicit:sorted.findIndex(x=>x.full);
+ const final=sorted.findLastIndex(x=>x.phase==="end"&&x.full);
+ const last=final>=0?final:sorted.findLastIndex(x=>x.full);
+ const km=first>=0&&last>first?sorted[last].odometer-sorted[first].odometer:0;
+ const consumedLitres=km>0?sorted.slice(first+1,last+1).reduce((a,x)=>a+x.litres,0):0;
+ const complete=km>0&&explicit>=0&&final>first&&last===sorted.length-1;
+ return {litres:logs.reduce((a,x)=>a+x.litres,0),cost:logs.reduce((a,x)=>a+czk(x.amount,x.rate),0),km,consumedLitres,consumption:km>0?consumedLitres*100/km:null,complete,startOdometer:first>=0?sorted[first].odometer:null,endOdometer:last>first&&first>=0?sorted[last].odometer:null};
+}
+export function validateFuelLog(entry:FuelLog,logs:FuelLog[]){
+ const phase=entry.phase||"fill",others=logs.filter(l=>l.id!==entry.id&&l.vehicleId===entry.vehicleId);
+ if(!entry.vehicleId||!safeDate(entry.date)||!Number.isSafeInteger(entry.odometer)||entry.odometer<0||entry.odometer>10000000)return "Zadejte platné datum a stav tachometru (celé km).";
+ if(!currencies.includes(entry.currency)||!Number.isFinite(entry.rate)||entry.rate<=0||entry.currency==="CZK"&&entry.rate!==1)return "Zkontrolujte měnu a kurz.";
+ if(phase==="start"){
+  if(others.some(l=>l.phase==="start"))return "Toto vozidlo už má zadaný odjezd.";
+  if(others.some(l=>l.odometer<entry.odometer||l.date<entry.date))return "Odjezd musí být před všemi tankováními.";
+  if(others.some(l=>l.phase==="end"&&l.odometer<=entry.odometer))return "Tachometr odjezdu musí být nižší než při návratu.";
+  if(entry.litres!==0||entry.amount!==0||!entry.full)return "Odjezd zaznamenejte bez nákupu paliva.";
+ }else{
+  if(!Number.isFinite(entry.litres)||entry.litres<=0||entry.litres>2000||!Number.isFinite(entry.amount)||entry.amount<0||entry.amount>100000000)return "Zadejte platné množství paliva a částku.";
+  const start=others.find(l=>l.phase==="start"),end=others.find(l=>l.phase==="end");
+  if(start&&(entry.odometer<start.odometer||entry.date<start.date))return "Tankování nesmí být před odjezdem.";
+  if(phase==="end"){
+   if(end)return "Návrat už je zadaný. Upravte původní záznam.";
+   const baseline=start||others.filter(l=>l.full).sort((a,b)=>a.odometer-b.odometer)[0];
+   if(!entry.full||!baseline||entry.odometer<=baseline.odometer||entry.date<baseline.date)return "Pro návrat dotankujte do plna a zadejte vyšší tachometr než při první plné nádrži.";
+   if(others.some(l=>l.odometer>entry.odometer||l.date>entry.date))return "Návrat musí být po všech tankováních.";
+  }else if(end&&(entry.odometer>end.odometer||entry.date>end.date))return "Tankování je později než zaznamenaný návrat. Nejdříve upravte návrat.";
+  if(others.some(l=>l.phase!=="start"&&l.odometer===entry.odometer&&l.date===entry.date&&l.litres===entry.litres&&l.amount===entry.amount))return "Stejné tankování už existuje.";
+ }
+ return "";
+}
+export function actualDistance(t:Trip){
+ if(t.actualKm&&t.actualKm>0)return {km:t.actualKm,source:"Tachometr"};
+ const logs=t.fuelLogs||[],ids=new Set(logs.map(l=>l.vehicleId));
+ if(ids.size===1&&(t.vehicles?.length||0)<=1){const s=fuelSummary(logs);if(s.complete)return {km:s.km,source:"Tachometr (tankování)"};}
+ if(t.tracks?.length)return {km:t.tracks.reduce((a,x)=>a+x.km,0),source:"GPS (GPX)"};
+ return {km:0,source:"Bez měření"};
+}
 export function stats(trips:Trip[],stays:Stay[],photos:Photo[]){return {count:trips.length,done:trips.filter(t=>t.status==="done").length,planned:trips.reduce((a,t)=>a+(getRoute(t)?.km||t.manualKm||0),0),measured:trips.reduce((a,t)=>a+actualDistance(t).km,0),estimated:trips.filter(t=>!actualDistance(t).km).reduce((a,t)=>a+(t.actualRoute?.km||0),0),stops:trips.reduce((a,t)=>a+(t.actualStops?.length||0),0),nights:stays.filter(s=>s.status==="done").reduce((a,s)=>a+nights(s),0),paid:trips.reduce((a,t)=>a+t.costs.reduce((p,c)=>p+c.actual,0),0),photos:photos.length,litres:trips.reduce((a,t)=>a+(t.fuelLogs||[]).reduce((s,l)=>s+l.litres,0),0)}}

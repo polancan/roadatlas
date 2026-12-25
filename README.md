@@ -74,3 +74,10 @@ Nikdy necommitujte databáze, fotografie, obsah e-mailů, zálohy ani přístupo
 ## Licence a externí obsah
 
 Samostatná licence pro vlastní projekt zatím nebyla stanovena. Licence přibalených knihoven a dat jsou ponechány u příslušných souborů (zejména `public/vendor/`, `public/data/`, `vendor/` a `scripts/vite/`). Mapové podklady © OpenStreetMap contributors; zachovejte povinné atribuce. Booking.com a Google Maps jsou externí služby, nikoli součást tohoto projektu.
+
+## V6 – mobilní režim a tankování
+
+- Režim **Na cestě** a mobilní spodní navigace; instalace na plochu iOS přes Safari (webová aplikace, ne nativní App Store aplikace).
+- Odjezd pouze s plnou nádrží a tachometrem; jednotlivá tankování; návrat s plnou nádrží. Spotřeba = 100 × litry od odjezdu po poslední plnou nádrž / rozdíl tachometru. Výpočet odděleně podle vozidla; platby rovnou do rozpočtu.
+- Fotoaparát a místní OCR účtenky (množství, částka, měna, datum; tachometr obvykle ručně). Předvyplněné údaje vyžadují kontrolu. Volitelné přiložení snímku do zabezpečeného R2 prostoru jako JPEG bez původních EXIF dat, přístup jen pro členy prostoru. Doklady nejsou ve veřejném repozitáři.
+- GPS bod při výslovném použití polohy; rychlý záznam noclehu, výdaje a fotografie. Při výpadku zůstávají neuložené údaje v otevřené stránce; po znovupřipojení aplikace opakuje uložení. Plně offline synchronizace není součástí V6.
