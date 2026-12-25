@@ -81,3 +81,10 @@ Samostatná licence pro vlastní projekt zatím nebyla stanovena. Licence přiba
 - Odjezd pouze s plnou nádrží a tachometrem; jednotlivá tankování; návrat s plnou nádrží. Spotřeba = 100 × litry od odjezdu po poslední plnou nádrž / rozdíl tachometru. Výpočet odděleně podle vozidla; platby rovnou do rozpočtu.
 - Fotoaparát a místní OCR účtenky (množství, částka, měna, datum; tachometr obvykle ručně). Předvyplněné údaje vyžadují kontrolu. Volitelné přiložení snímku do zabezpečeného R2 prostoru jako JPEG bez původních EXIF dat, přístup jen pro členy prostoru. Doklady nejsou ve veřejném repozitáři.
 - GPS bod při výslovném použití polohy; rychlý záznam noclehu, výdaje a fotografie. Při výpadku zůstávají neuložené údaje v otevřené stránce; po znovupřipojení aplikace opakuje uložení. Plně offline synchronizace není součástí V6.
+
+## V7 – offline deník, GPS a garáž
+
+- V režimu **Na cestě** lze před odjezdem povolit offline kopii na zařízení. Deník ukládá itinerář, účetní a skutečné záznamy, tankování a přílohy místně; při připojení sloučí nekolizní změny do stejného přihlášeného prostoru. Při kolizi se data nepřepíší, lze stáhnout zálohu JSON a čekající přílohy. Offline mapové podklady a navigace nejsou zahrnuty.
+- OCR tachometru vyhledává celkový stav km, nikoli denní počítadlo; výsledek je třeba zkontrolovat. OCR modely se při přípravě deníku uloží na zařízení.
+- Garáž propojuje vozidla napříč výlety, historii tankování a váženou spotřebu podle skutečně měřených kilometrů.
+- `ios/` obsahuje samostatný SwiftUI/CoreLocation GPS záznamník pro pozadí s ručním spuštěním a exportem GPX bez připojení. GPX lze importovat online i offline. Projekt je připravený ke sestavení a podepsání v Xcode; není distribuovanou aplikací a nebyl zatím ověřen na fyzickém iPhonu.

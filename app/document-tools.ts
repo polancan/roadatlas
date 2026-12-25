@@ -66,3 +66,25 @@ export async function localOCR(file:File,languages="ces+eng",onProgress:(message
  const result=await worker.recognize(canvas);return String(result?.data?.text||"").trim();
  }finally{if(worker)await worker.terminate();canvas.width=0;canvas.height=0;}
 }
+
+/** Odometer OCR is a suggestion, not a sensor. Ignore decimal trip meters and
+ * prefer explicitly labelled total/ODO readings; contradictory candidates require review. */
+export function odometerCandidates(text:string){
+ const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),labelled:number[]=[],other:number[]=[];
+ for(const raw of lines){
+  if(/\b(?:trip|denní|daily|range|dojezd|km\/h|mph|°c|rpm|avg)\b/i.test(raw)&&!/\b(?:odo|odometer|tachometr|celkem|total)\b/i.test(raw))continue;
+  const hasLabel=/(?:\bodo(?:meter)?\b|tachometr|celkem|total(?: mileage)?|kilometerstand)/i.test(raw);
+  const line=raw.replace(/(?:\bodo(?:meter)?\b|tachometr|celkem|total(?: mileage)?|kilometerstand)\s*[:=]?/ig,"");
+  for(const m of line.matchAll(/(?<![\d.,])(?:\d{1,3}(?:[ \u00a0]\d{3}){1,2}|\d{1,7})(?![\d.,])/g)){
+   const v=Number(m[0].replace(/[ \u00a0]/g,""));const suffix=line.slice(m.index!+m[0].length);
+   if(/^\s*(?:[.,]\s*\d|:|°|%|km\/h|mph|rpm)/i.test(suffix)||/:\s*$/.test(line.slice(0,m.index))||!Number.isSafeInteger(v)||v<0||v>10000000)continue;
+   if(hasLabel)labelled.push(v);else if(/^\s*(?:km\b|$)/i.test(suffix)&&m[0].replace(/\s/g,"").length>=4)other.push(v);
+  }
+ }
+ const candidates=[...new Set(labelled.length?labelled:other)];
+ return {value:candidates.length===1?candidates[0]:null,candidates};
+}
+export async function odometerFromPhoto(file:File,onProgress:(s:string)=>void=()=>{}){
+ const text=await localOCR(file,"eng",onProgress);
+ return {...odometerCandidates(text),text};
+}

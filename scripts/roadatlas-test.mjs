@@ -6,14 +6,14 @@ import assert from "node:assert/strict";
 import ts from "typescript";
 const tmp=mkdtempSync(join(tmpdir(),"roadatlas-tests-"));
 try {
- for(const name of ["model","photo-model","stay-model","travel-tools-model","document-tools","offline-pack","split-model"]){
+ for(const name of ["model","photo-model","stay-model","travel-tools-model","document-tools","offline-pack","split-model","offline-device","garage-model"]){
   const source=readFileSync(new URL("../app/"+name+".ts",import.meta.url),"utf8");
   writeFileSync(join(tmp,name+".js"),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)
  }
  const req=createRequire(join(tmp,"test.cjs"));
  const {blankTrip}=req("./model.js");
  const {czk,distance,fuelSummary,validateFuelLog,photoSuggestions,actualDistance,stats}=req("./travel-tools-model.js");
- const {receiptFields,fuelReceiptFields,decodeDocument}=req("./document-tools.js");
+ const {receiptFields,fuelReceiptFields,decodeDocument,odometerCandidates}=req("./document-tools.js");
  const {packHtml,readOffline}=req("./offline-pack.js");
  const {splitSummary}=req("./split-model.js");
  const t={...blankTrip(),id:"test-trip",name:"Test <script>alert(1)</script>",start:"2027-01-01"};
@@ -59,5 +59,24 @@ try {
  const report=stats([{...t,actualKm:80,actualStops:out,costs:[{actual:312.5}]}],[],[]);assert.equal(report.measured,80);assert.equal(report.paid,312.5);
  const result=splitSummary({...t,people:[{id:"a",name:"A"},{id:"b",name:"B"}],costs:[{id:"x",name:"X",category:"Palivo",planned:0,actual:312.50,payerId:"a"}]},0);
  assert.equal(result.transfers[0].amount,15625);
+ const {mergeDevice,MergeConflict,validateMergedFuel}=req("./offline-device.js");
+ const {vehicleHistory,linkVehicle}=req("./garage-model.js");
+ const base={version:1,trips:[{...t,actualStops:[],fuelLogs:[],costs:[]}],visited:[],ideas:[],stays:[]};
+ const local={...base,trips:[{...base.trips[0],actualStops:[{id:"offline-stop",name:"Offline",lat:50,lng:15,day:1}],fuelLogs:[start]}]};
+ const remote={...base,trips:[{...base.trips[0],notes:"Online note",costs:[{id:"online-cost",name:"Mýto",actual:50}]}]};
+ const merged=mergeDevice(base,local,remote);assert.equal(merged.trips[0].notes,"Online note");assert.equal(merged.trips[0].actualStops[0].id,"offline-stop");assert.equal(merged.trips[0].costs[0].id,"online-cost");
+ assert.deepEqual(mergeDevice(base,local,merged),merged); // idempotent retry
+ assert.throws(()=>mergeDevice(base,{...base,trips:[{...base.trips[0],notes:"A"}]},{...base,trips:[{...base.trips[0],notes:"B"}]}),MergeConflict);
+ assert.throws(()=>mergeDevice(base,{...base,trips:[]},remote),MergeConflict);
+ const duplicateStart={...start,id:"start2"};
+ assert.throws(()=>validateMergedFuel(base,{...base,trips:[{...base.trips[0],fuelLogs:[start,duplicateStart]}]}),MergeConflict);
+ assert.equal(odometerCandidates("ODO 123456 km\nTRIP 123.4 km\nRANGE 410 km").value,123456);
+ assert.equal(odometerCandidates("123 456 km").value,123456);
+ assert.equal(odometerCandidates("123456 km\n234567 km").value,null);
+ assert.equal(odometerCandidates("TRIP 3456 km\n123.4 km").value,null);
+ const car={id:"car1",name:"ASX"},tripA={...t,id:"a",vehicles:[{id:"a",name:"Auto",garageId:"car1"}],fuelLogs:[start,fill,end]},tripB={...t,id:"b",vehicles:[{id:"b",name:"Auto",garageId:"car1"}],fuelLogs:[{...start,vehicleId:"b",odometer:121000},{...end,vehicleId:"b",odometer:121500,litres:45}]};
+ const history=vehicleHistory({version:1,trips:[tripA,tripB],visited:[],ideas:[],garage:[car]},car);
+ assert.equal(history.km,1400);assert.equal(history.litres,105);assert.equal(history.consumption,7.5);assert.equal(history.entries.length,5);
+ assert.equal(linkVehicle({...base,garage:[car]},t.id,"default",car.id).trips[0].defaultGarageId,car.id);
  console.log("RoadAtlas: currency, distance, fuel, receipt, EML, photo grouping, offline import, export escaping, statistics and settlement tests passed.");
 } finally {rmSync(tmp,{recursive:true,force:true})}
