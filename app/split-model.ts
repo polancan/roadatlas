@@ -1,4 +1,5 @@
 import type {Trip} from "./model";
+import {allTripCosts} from "./vignette-model";
 export const cents=(n:number)=>Math.max(0,Math.round((Number.isFinite(n)?n:0)*100));
 export const currency=(n:number)=>new Intl.NumberFormat("cs-CZ",{style:"currency",currency:"CZK",minimumFractionDigits:2}).format(n/100);
 export function equalSplit(total:number,ids:string[]){const result:Record<string,number>={};if(!ids.length)return result;const n=Math.floor(total/ids.length),rest=total%ids.length;ids.forEach((id,i)=>result[id]=n+(i<rest?1:0));return result}
@@ -10,7 +11,7 @@ export function splitSummary(trip:Trip,km:number){
  if(vehicles.length){for(const v of vehicles){const f=fuelFor(v);fuel+=f;const occupants=people.filter(p=>p.vehicleId===v.id).map(p=>p.id);if(occupants.length)allocate(f,occupants,"planned");else unallocatedPlanned+=f}}
  else{fuel=cents(km*trip.consumption/100*trip.fuelPrice);if(ids.length)allocate(fuel,ids,"planned");else unallocatedPlanned+=fuel}
  planned+=fuel;
- for(const c of trip.costs){const p=cents(c.planned),a=cents(c.actual),targets=c.splitIds===undefined?ids:ids.filter(id=>c.splitIds!.includes(id));planned+=p;actual+=a;if(targets.length)allocate(p,targets,"planned");else unallocatedPlanned+=p;
+ for(const c of allTripCosts(trip)){const p=cents(c.planned),a=cents(c.actual),targets=c.splitIds===undefined?ids:ids.filter(id=>c.splitIds!.includes(id));planned+=p;actual+=a;if(targets.length)allocate(p,targets,"planned");else unallocatedPlanned+=p;
  const payer=rows.find(r=>r.id===c.payerId);if(a&&payer&&targets.length){payer.paid+=a;allocate(a,targets,"share")}else unallocatedActual+=a;
  }
  for(const r of rows)r.balance=r.paid-r.share;

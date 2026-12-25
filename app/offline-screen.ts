@@ -1,3 +1,4 @@
+import {allTripCosts} from "./vignette-model";
 import {readDevice,readFiles,editDevice,clearDevice,backupDevice,syncDevice,type DeviceCopy,type DeviceFile} from "./offline-device";
 import {uid,fmt,money,type Trip,type Cost,type FuelLog,type Stop,type State} from "./model";
 import {blankStay} from "./stay-model";
@@ -25,7 +26,7 @@ function render(){
  $("trip").innerHTML=trips.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join("");($<HTMLSelectElement>("trip")).value=tripId;
  $("space").textContent=copy.workspace.name+" · "+(copy.dirty?"Čeká na synchronizaci":"Místní kopie připravena")+" · "+new Date(copy.updatedAt).toLocaleString("cs-CZ");
  const t=selected();$("main-link").setAttribute("href","/?mode=road"+(copy.workspace.id==="mine"?"":"&workspace="+encodeURIComponent(copy.workspace.id)));
- $("summary").innerHTML=t?'<div><small>Výdaje</small><strong>'+esc(money(t.costs.reduce((a,c)=>a+c.actual,0)))+'</strong></div><div><small>Skutečná místa</small><strong>'+esc((t.actualStops||[]).length)+'</strong></div>':"<p>Žádný výlet v uložené kopii.</p>";
+ $("summary").innerHTML=t?'<div><small>Výdaje</small><strong>'+esc(money(allTripCosts(t).reduce((a,c)=>a+c.actual,0)))+'</strong></div><div><small>Skutečná místa</small><strong>'+esc((t.actualStops||[]).length)+'</strong></div>':"<p>Žádný výlet v uložené kopii.</p>";
  document.querySelectorAll<HTMLButtonElement>("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)));
  if(!t){$("editor").textContent="Výlet založte v hlavní aplikaci před odjezdem.";$("recent").textContent="";return}
  renderEditor(t);renderRecent(t);void showFiles();

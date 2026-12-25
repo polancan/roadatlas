@@ -15,7 +15,8 @@ const clone=<T,>(v:T):T=>JSON.parse(JSON.stringify(v));
 const eq=(a:any,b:any):boolean=>{
  if(a===b)return true;if(a===null||b===null||typeof a!==typeof b||typeof a!=="object")return false;
  if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>eq(v,b[i]));
- const ka=Object.keys(a).sort(),kb=Object.keys(b).sort();return ka.length===kb.length&&ka.every((k,i)=>k===kb[i]&&eq(a[k],b[k]));
+ // Cloud JSON omits optional undefined properties. Treat omission and undefined consistently.
+ const ka=Object.keys(a).filter(k=>a[k]!==undefined).sort(),kb=Object.keys(b).filter(k=>b[k]!==undefined).sort();return ka.length===kb.length&&ka.every((k,i)=>k===kb[i]&&eq(a[k],b[k]));
 };
 const isObj=(x:any)=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const keyOf=(x:any)=>isObj(x)?(typeof x.id==="string"?"id:"+x.id:typeof x.code==="string"?"code:"+x.code:null):null;

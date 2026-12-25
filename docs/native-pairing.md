@@ -1,0 +1,14 @@
+# Návrh bezpečného párování nativního GPS záznamníku
+
+**Stav:** návrh, bez otevřeného GPS endpointu a bez změny soukromého publika RoadAtlasu. iOS/Android nyní ukládají soukromý GPX do telefonu a sdílení ve webu běží jen při otevřené stránce. Současný soukromý Sites dispatch využívá přihlášený prohlížeč, nikoli obecně dostupnou autentizaci mobilního klienta. Nevložit do aplikace servisní bearer, cookie, tajemství vlastníka ani přístupový token hostingu.
+
+## Rozhraní, pokud vlastník schválí samostatnou autentizovanou službu
+- Přihlášený člen výletu s editací v soukromém webu vytvoří jednorázovou výzvu ke spárování zařízení. Služba ověří serverovou identitu a oprávnění z autorizovaného zdroje, nikoli podle hodnot zaslaných klientem. Výzva je náhodná, kryptograficky silná a krátce platná (např. 5 min), jednorázově spotřebovaná; server uloží hash kódu. QR obsahuje pouze veřejnou adresu služby a výzvu, nikdy trvalý token nebo GPS.
+- Mobil zobrazí jméno zařízení i konkrétní výlet a vyžádá explicitní souhlas. Po potvrzení obou stran vydá služba časově omezené zařízení/přístupové oprávnění pouze k zapisování vlastní polohy konkrétní relace; nenabízí čtení cizích dat ani správu členství. Refresh oprávnění uložit v Keychain/Android Keystore, obměňovat, server eviduje hash a revokaci; případný DPoP nebo vazba na klíč zařízení dle vybraného poskytovatele.
+- Záznam pokračuje bez sítě do lokálního GPX. Samostatná fronta s omezenou velikostí odesílá šarže při obnovení sítě; každá má idempotentní identifikátor, monotónní pořadí, čas záznamu, lat/lon a přesnost. Server validuje rozsahy, časové okno, velikost, maximální frekvenci, relaci, expiraci a aktivní členství. Staré body se nezobrazují jako aktuální poloha. TLS, omezení provozu, žádný obsah souřadnic v provozních logách.
+- Ukončení relace/revokace ve webu odpojí zařízení okamžitě na serveru. Po expiraci, odhlášení, změně členství nebo explicitním Stop další odesílání nesmí projít. Lokální GPX zůstává uživateli.
+- Zpřístupnění polohy ostatním je výhradně podle oprávnění výletu: backend vrací pouze autorizovaným členům, s viditelným stavem poslední aktualizace. Stanovit dobu uchování a možnost smazání.
+- Separátní služba nemá přímý přístup k veškeré databázi Atlasu. Integrace s webem vyžaduje bezpečné serverové ověření identity/členství a omezenou serverovou autentizaci. Všechny klíče a tajemství jen v serverovém prostředí.
+
+## Podmínky před zapnutím
+Vlastník musí zvolit umístění a autentizační řešení pro samostatné rozhraní (nebo podporovanou nativní OAuth cestu existujícího hostingu), stanovit správu klíčů, retenční politiku a povolit spuštění. Bez toho zůstat u GPX importu a opt-in webového sdílení. Ověřit na fyzických iOS/Android zařízeních při navigaci, zamknutí, offline, obnově připojení, revokaci, expiraci, cizím prostoru a opakovaném odeslání. Tato dokumentace není implementace ani bezpečnostní audit.

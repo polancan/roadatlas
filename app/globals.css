@@ -101,3 +101,26 @@
 .route-result-error{background:#fff1e9;border-color:#ecd0be;color:#963c23;overflow-wrap:anywhere}
 .leg-info .text-button{display:block;margin:4px 0}
 @media(max-width:680px){.route-policy-fields,.ferry-form-grid{grid-template-columns:1fr}.route-leg-summary{gap:7px;padding:10px}.route-leg-icon{width:32px;height:32px}.route-leg-stats{max-width:85px}.route-options-footer .btn{width:100%}.route-leg-title strong{font-size:14px}.route-leg-summary>svg{flex:none}}
+
+/* V10: vehicle vignettes */
+.vignette-panel{margin:18px 0}
+.vignette-list{display:grid;gap:12px}
+.vignette-card,.vignette-form{padding:14px;border:1px solid #dce5df;border-radius:12px;background:#fff;margin:12px 0}
+.vignette-card-main{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.vignette-card-main strong,.vignette-card-main small,.vignette-price strong,.vignette-price small,.vignette-totals strong,.vignette-totals span{display:block;overflow-wrap:anywhere}
+.vignette-card-main small,.vignette-totals span{color:#66776f;font-size:13px;margin:5px 0}
+.vignette-price{text-align:right;flex:none}
+.vignette-status{display:inline-block;font-size:12px;padding:4px 8px;border-radius:6px;margin-bottom:5px;background:#e8f1fc;color:#2c67a7}
+.vignette-status.valid{background:#e5f4eb;color:#236747}.vignette-status.expired{background:#f4e9e3;color:#8f4e30}
+.vignette-fields,.vignette-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.vignette-totals>div{background:#f0f7f3;border:1px solid #e0ebe5;border-radius:10px;padding:12px;min-width:0}
+.vignette-fields .field{min-width:0}
+.vignette-presets,.vignette-check,.vignette-pick,.vignette-payment{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vignette-check{font-size:14px;margin:12px 0}
+.vignette-check input{width:auto}
+.vignette-pick .field,.vignette-payment .field{flex:1;min-width:170px;margin-bottom:0}
+.vignette-payment{margin:12px 0}
+.vignette-form .muted svg{vertical-align:middle}
+@media(max-width:680px){.vignette-fields,.vignette-totals{grid-template-columns:1fr}.vignette-price{max-width:45%}.vignette-card-main{gap:8px}.vignette-payment,.vignette-pick{align-items:stretch;flex-direction:column}.vignette-pick .field,.vignette-payment .field{min-width:0}}
+.rate-lookup{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:6px}
+.rate-lookup small{overflow-wrap:anywhere;font-size:12px}

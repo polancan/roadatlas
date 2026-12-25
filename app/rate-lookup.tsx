@@ -1,0 +1,12 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import {RotateCcw} from "lucide-react";
+import type {RateQuote} from "./exchange-model";
+export default function RateLookup({currency,date,rate,onRate,disabled=false}:{currency:string;date?:string;rate:number;onRate:(r:RateQuote)=>void;disabled?:boolean}){
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),latest=useRef({currency,date,rate,onRate,disabled}),request=useRef<AbortController|null>(null),attempted=useRef("");
+ latest.current={currency,date,rate,onRate,disabled};
+ async function load(auto=false){const snapshot=latest.current;if(snapshot.disabled||!snapshot.date||snapshot.currency==="CZK")return;const key=snapshot.currency+"|"+snapshot.date;if(auto&&attempted.current===key)return;attempted.current=key;request.current?.abort();const controller=new AbortController();request.current=controller;setBusy(true);setMessage("");try{const params=new URLSearchParams({currency:snapshot.currency,date:snapshot.date});const workspace=new URLSearchParams(location.search).get("workspace");if(workspace)params.set("workspace",workspace);const r=await fetch("/api/exchange?"+params,{signal:controller.signal,cache:"no-store"}),q=await r.json() as RateQuote&{error?:string};const c=latest.current;if(controller.signal.aborted||c.currency!==snapshot.currency||c.date!==snapshot.date)return;if(!r.ok||!Number.isFinite(q.rate)||q.rate<=0)throw Error(q.error||"Kurz není dostupný.");if(!auto||!Number.isFinite(c.rate)||c.rate<=0){c.onRate(q);setMessage("ČNB · kurz k "+q.date+". Lze ručně přepsat.")}}catch(e){if(!controller.signal.aborted)setMessage(e instanceof Error?e.message:"Kurz nedostupný. Zadejte ručně.")}finally{if(!controller.signal.aborted)setBusy(false)}}
+ useEffect(()=>{setMessage("");setBusy(false);attempted.current="";if(!disabled&&date&&currency!=="CZK"&&(!Number.isFinite(latest.current.rate)||latest.current.rate<=0))void load(true);return()=>request.current?.abort()},[currency,date,disabled]);
+ if(currency==="CZK")return null;
+ return <div className="rate-lookup"><button type="button" className="btn secondary compact" disabled={disabled||busy||!date} onClick={()=>void load()}><RotateCcw size={14}/> {busy?"Načítám kurz…":"Načíst kurz ČNB"}</button><small className="muted" role="status">{message||(!date?"Zadejte datum nákupu / výdaje.":"Referenční kurz k datu výdaje; skutečný kurz banky lze zadat ručně.")}</small></div>
+}

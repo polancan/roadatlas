@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import ts from "typescript";
 const tmp=mkdtempSync(join(tmpdir(),"roadatlas-tests-"));
 try {
- for(const name of ["model","photo-model","stay-model","travel-tools-model","document-tools","offline-pack","split-model","offline-device","garage-model","live-model"]){
+ for(const name of ["model","vignette-model","photo-model","stay-model","travel-tools-model","document-tools","offline-pack","split-model","offline-device","garage-model","live-model"]){
   const source=readFileSync(new URL("../app/"+name+".ts",import.meta.url),"utf8");
   writeFileSync(join(tmp,name+".js"),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)
  }
@@ -60,6 +60,8 @@ try {
  const result=splitSummary({...t,people:[{id:"a",name:"A"},{id:"b",name:"B"}],costs:[{id:"x",name:"X",category:"Palivo",planned:0,actual:312.50,payerId:"a"}]},0);
  assert.equal(result.transfers[0].amount,15625);
  const {mergeDevice,MergeConflict,validateMergedFuel}=req("./offline-device.js");
+ assert.deepEqual(mergeDevice({}, {route:{km:10,warnings:undefined}}, {route:{km:10}}),{route:{km:10}});
+ assert.throws(()=>mergeDevice({}, {route:{km:10,warnings:undefined}}, {route:{km:11}}),/Současná změna/);
  const {vehicleHistory,linkVehicle}=req("./garage-model.js");
  const base={version:1,trips:[{...t,actualStops:[],fuelLogs:[],costs:[]}],visited:[],ideas:[],stays:[]};
  const local={...base,trips:[{...base.trips[0],actualStops:[{id:"offline-stop",name:"Offline",lat:50,lng:15,day:1}],fuelLogs:[start]}]};

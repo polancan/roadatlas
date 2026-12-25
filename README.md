@@ -103,3 +103,13 @@ Samostatná licence pro vlastní projekt zatím nebyla stanovena. Licence přiba
 - Přehled etap (vzdálenost, čas, mapová klasifikace), označení trajektů na mapě, oddělení silničních km pro palivo, přenos ceny do rozpočtu a tisk/offline export.
 - Test: `node scripts/route-planning-test.mjs` (simulované odpovědi služeb; bez živých jízdních řádů).
 
+
+
+## V10 – Dálniční známky, kurzy a synchronizace
+
+- V garáži evidence země, skutečné platnosti od/do, ceny a měny známky. Z výletu vyberte známku přiřazeného vozidla; krátkodobá celá kupní cena jednou, roční cena / počet kalendářních dnů platnosti × využité dny v termínu výletu. Všechny podíly mezi všechny cestující. Potvrzený skutečný podíl se uchovává odděleně od plánu; opakovanou krátkodobou známku lze evidovat bez dalšího nákladu. Doklad/datum konce ověřte, rychlá data jsou návrh.
+- Historický kurz ČNB v online výdajích, tankování a známkách; ruční kurz banky a fallback pro nepodporované měny/offline. Přepočet z množstevní jednotky na jednu jednotku měny.
+- Offline merge porovnává chybějící a undefined volitelné JSON vlastnosti ekvivalentně, skutečné konflikty zůstávají blokující. Nová verze offline statického balíčku.
+- Bezpečný návrh nativního párování: `docs/native-pairing.md`; nezpřístupňuje API GPS bez přihlášení.
+- Test: `node scripts/vignette-test.mjs` včetně poměrného rozúčtování, přestupných roků, zahraniční měny, fixace vyrovnání, parseru kurzovního lístku. Další testy `node scripts/roadatlas-test.mjs` a `node scripts/route-planning-test.mjs`.
+
