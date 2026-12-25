@@ -1,11 +1,13 @@
 import type {Stay} from "./stay-model";
 export type Coord=[number,number];
-export type Stop={id:string;name:string;lat:number;lng:number;day:number;time:string;kind:string;note:string;visitedOn?:string;planStopId?:string};
-export type Cost={id:string;name:string;category:string;planned:number;actual:number;payerId?:string;splitIds?:string[]};
+export type Stop={id:string;name:string;lat:number;lng:number;day:number;time:string;kind:string;note:string;visitedOn?:string;planStopId?:string;photoIds?:string[];source?:string};
+export type Cost={id:string;name:string;category:string;planned:number;actual:number;payerId?:string;splitIds?:string[];currency?:string;foreignPlanned?:number;foreignActual?:number;exchangeRate?:number;date?:string;fuelId?:string};
 export type Person={id:string;name:string;vehicleId?:string};
 export type Vehicle={id:string;name:string;consumption:number;fuelPrice:number;manualKm?:number};
 export type Route={geometry:Coord[];km:number;hours:number;signature:string;legs?:{km:number;hours:number}[]};
-export type Trip={id:string;name:string;start:string;end:string;status:"planned"|"done"|"idea";description:string;stops:Stop[];route?:Route;consumption:number;fuelPrice:number;manualKm:number;costs:Cost[];checklist:{id:string;label:string;done:boolean}[];notes:string;demo?:boolean;actualStops?:Stop[];actualRoute?:Route;actualKm?:number;people?:Person[];vehicles?:Vehicle[]};
+export type GpxTrack={id:string;name:string;segments:Coord[][];km:number;pointCount:number;start?:string;end?:string};
+export type FuelLog={id:string;vehicleId:string;date:string;odometer:number;litres:number;amount:number;currency:string;rate:number;full:boolean;note:string;costId:string};
+export type Trip={id:string;name:string;start:string;end:string;status:"planned"|"done"|"idea";description:string;stops:Stop[];route?:Route;consumption:number;fuelPrice:number;manualKm:number;costs:Cost[];checklist:{id:string;label:string;done:boolean}[];notes:string;demo?:boolean;actualStops?:Stop[];actualRoute?:Route;actualKm?:number;people?:Person[];vehicles?:Vehicle[];tracks?:GpxTrack[];fuelLogs?:FuelLog[]};
 export type State={stays?:Stay[];version:1;trips:Trip[];visited:{code:string;date:string;note:string}[];ideas:{id:string;name:string;country:string;note:string}[]};
 export const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 export const kinds=["Start","Zastávka","Průjezd","Památka","Ubytování","Jídlo","Příroda","Cíl"];

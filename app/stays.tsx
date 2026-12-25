@@ -5,7 +5,7 @@ import {blankStay,bookingSearch,cleanHotelLink,nights,parseConfirmation,stayCost
 import {dateLabel,fmt,type Trip} from "./model";
 
 function Label({title,children}:{title:string,children:ReactNode}){return <label className="field"><span>{title}</span>{children}</label>}
-function StayDialog({original,importMode,trips,onSave,onClose,onDelete}:{original:Stay;importMode:boolean;trips:Trip[];onSave:(s:Stay)=>void;onClose:()=>void;onDelete?:(id:string)=>void}){
+export function StayDialog({original,importMode,trips,onSave,onClose,onDelete}:{original:Stay;importMode:boolean;trips:Trip[];onSave:(s:Stay)=>void;onClose:()=>void;onDelete?:(id:string)=>void}){
  const [s,setS]=useState(original),[raw,setRaw]=useState(""),[message,setMessage]=useState(""),[showImport,setShowImport]=useState(importMode),[deleting,setDeleting]=useState(false);
  const change=(x:Partial<Stay>)=>setS(v=>({...v,...x}));
  function parse(){const values=parseConfirmation(raw);change(values);setRaw("");setShowImport(false);setMessage("Předvyplněné údaje prosím zkontrolujte a doplňte. Text potvrzení se neukládá.");}
