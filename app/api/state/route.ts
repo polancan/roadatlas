@@ -9,7 +9,9 @@ export async function GET(req:Request){
  try{
   const a=await access(req);if("error" in a)return a.error;
   const [row]=await getDb().select().from(travelState).where(eq(travelState.id,a.workspace.scope));
-  return reply({state:row?JSON.parse(row.data):emptyState(),revision:row?.updated||0,workspace:{id:a.workspace.id,name:a.workspace.name,role:a.workspace.role},identity:{name:a.user.displayName,email:a.user.email,legacyOwner:a.user.legacyOwner}});
+  const state=row?JSON.parse(row.data):emptyState();
+  if(new URL(req.url).searchParams.get("download")==="json")return new Response(JSON.stringify(state,null,2),{headers:{"Content-Type":"application/json; charset=utf-8","Content-Disposition":'attachment; filename="roadatlas-zaloha.json"',"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+  return reply({state,revision:row?.updated||0,workspace:{id:a.workspace.id,name:a.workspace.name,role:a.workspace.role},identity:{name:a.user.displayName,email:a.user.email,legacyOwner:a.user.legacyOwner}});
  }catch{return reply({error:"Úložiště není dostupné."},503)}
 }
 export async function PUT(req:Request){
