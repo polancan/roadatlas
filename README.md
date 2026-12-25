@@ -18,12 +18,12 @@
 
 - GPX záznamy jako samostatná GPS stopa, včetně vzdálenosti a pojmenovaných bodů.
 - Fotodeník z EXIF/GPS, seskupení blízkých fotografií a kontrola duplicit.
-- Účtenky a potvrzení: TXT, EML s plain-text MIME obsahem, lokální OCR pouze v prohlížečích podporujících TextDetector; v ostatních vložte rozpoznaný text. Žádné automatické odesílání dokladů.
+- Účtenky a potvrzení: TXT, EML s plain-text MIME obsahem, lokální OCR pomocí Tesseract.js (čeština, angličtina a němčina); obrázek se zpracovává v prohlížeči. Žádné odesílání dokladů. Při sestavení se z npm balíčků připraví modely v public/ocr.
 - Cizí měny s uloženým ručně zadaným kurzem, tankování a spotřeba mezi plnými nádržemi. Tankování zapisuje výdaj do rozpočtu.
 - Offline HTML s plánem a deníkem, nákresem bez mapového podkladu, ubytováním a rozpočtem; nové offline body se importují z JSON. Tiskový výstup lze uložit do PDF.
 - Statistiky výletů, kilometrů, noclehů, zemí, paliva a skutečných výdajů.
 
-**Omezení:** automatické přeposílání rezervací z e-mailové schránky, přímá synchronizace Booking.com, plné OCR ve všech prohlížečích, automatické kurzy a offline silniční navigace ještě nejsou implementovány. Kontrola: `node scripts/roadatlas-test.mjs`.
+**Omezení:** automatické přeposílání rezervací z e-mailové schránky, přímá synchronizace Booking.com, automatické kurzy a offline silniční navigace ještě nejsou implementovány. Kontrola: `node scripts/roadatlas-test.mjs`.
 
 ## Technologie
 
