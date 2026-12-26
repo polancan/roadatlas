@@ -2,7 +2,7 @@
 chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
-title RoadAtlas V17 - lokalni aplikace
+title RoadAtlas V18 - lokalni aplikace
 where node.exe >nul 2>nul
 if errorlevel 1 (
   echo Chybi Node.js. Nainstalujte Node.js 24 LTS x64 z https://nodejs.org/

@@ -1,4 +1,4 @@
-import {allTripCosts} from "./vignette-model";
+import {allTripCosts} from "./trip-costs";
 import {uid,type Coord,type GpxTrack,type Trip,type Stop,type FuelLog,getRoute} from "./model";
 import {hasGPS,type Photo} from "./photo-model";
 import {nights,type Stay} from "./stay-model";
@@ -79,4 +79,4 @@ export function actualDistance(t:Trip){
  if(t.tracks?.length)return {km:t.tracks.reduce((a,x)=>a+x.km,0),source:"GPS (GPX)"};
  return {km:0,source:"Bez měření"};
 }
-export function stats(trips:Trip[],stays:Stay[],photos:Photo[]){return {count:trips.length,done:trips.filter(t=>t.status==="done").length,planned:trips.reduce((a,t)=>a+(getRoute(t)?.km||t.manualKm||0),0),measured:trips.reduce((a,t)=>a+actualDistance(t).km,0),estimated:trips.filter(t=>!actualDistance(t).km).reduce((a,t)=>a+(t.actualRoute?.km||0),0),stops:trips.reduce((a,t)=>a+(t.actualStops?.length||0),0),nights:stays.filter(s=>s.status==="done").reduce((a,s)=>a+nights(s),0),paid:trips.reduce((a,t)=>a+allTripCosts(t).reduce((p,c)=>p+c.actual,0),0),photos:photos.length,litres:trips.reduce((a,t)=>a+(t.fuelLogs||[]).reduce((s,l)=>s+l.litres,0),0)}}
+export function stats(trips:Trip[],stays:Stay[],photos:Photo[]){return {count:trips.length,done:trips.filter(t=>t.status==="done").length,planned:trips.reduce((a,t)=>a+(getRoute(t)?.km||t.manualKm||0),0),measured:trips.reduce((a,t)=>a+actualDistance(t).km,0),estimated:trips.filter(t=>!actualDistance(t).km).reduce((a,t)=>a+(t.actualRoute?.km||0),0),stops:trips.reduce((a,t)=>a+(t.actualStops?.length||0),0),nights:stays.filter(s=>s.status==="done").reduce((a,s)=>a+nights(s),0),paid:trips.reduce((a,t)=>a+allTripCosts(t,stays).reduce((p,c)=>p+c.actual,0),0),photos:photos.length,litres:trips.reduce((a,t)=>a+(t.fuelLogs||[]).reduce((s,l)=>s+l.litres,0),0)}}

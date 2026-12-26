@@ -2,7 +2,18 @@
 
 Česká webová aplikace pro plánování roadtripů a vedení soukromé historie cest. Veřejný repozitář obsahuje pouze zdrojový kód. Při prvním spuštění je atlas prázdný; žádné výlety, fotografie ani rezervace nejsou součástí repozitáře.
 
-## Nejnovější verze: V17 Local – SMTP a notifikace
+## Nejnovější verze: V18 – vyúčtování výletu
+
+- Jednotný přehled plánovaných a skutečných nákladů: palivo/dobíjení, ubytování,
+  cestovní poplatky (mýto, známky, mosty, tunely, parkování, trajekty) a ostatní.
+- Rezervace se promítají přímo do rozpočtu; starší pobyty lze propojit s ručními
+  výdaji, případně je vyloučit. Potvrzená platba je vedena odděleně od rezervace.
+- Rozpočítání na haléře mezi vybrané účastníky, skutečné podíly podle kategorií,
+  návrhy vyrovnání, upozornění na neúplné údaje, export CSV a tisk / PDF.
+- [Návod, pravidla výpočtu a regresní testy](docs/settlement.md).
+- [Lokální instalace a aktualizace](local/README.md).
+
+### V17 Local – SMTP a notifikace
 
 - Univerzální SMTP s povinným TLS, zkušební zpráva, fronta a historie,
   volitelný předmět/úvod/podpis, opakování při dočasné chybě.
@@ -14,7 +25,7 @@
 - [Lokální instalace a aktualizace](local/README.md)
 - [Architektura modulů](docs/architecture.md)
 
-V17 je lokální rozšíření; dosavadní hostovaná V16 funkcionalita zůstává beze změny.
+SMTP z V17 zůstává lokální rozšíření; V18 vyúčtování funguje i na hostované Site.
 Skutečný poštovní účet není součástí repozitáře. Aktualizaci dělejte vždy po
 zastavení serveru a záloze celé složky data.
 

@@ -1,7 +1,9 @@
 import {uid,type Trip} from "./model";
-export type Stay={id:string;tripId:string;name:string;city:string;address:string;checkin:string;checkout:string;status:"planned"|"booked"|"done"|"cancelled";cost:number|null;currency:string;provider:string;url:string;rating:number|null;note:string};
+// Optional for backward compatibility. Old reservations deliberately require review.
+export type StayBilling={mode:"auto"|"linked"|"excluded";rate?:number;rateDate?:string;actualCzk?:number;payerId?:string;splitIds?:string[];linkedCostId?:string};
+export type Stay={id:string;tripId:string;name:string;city:string;address:string;checkin:string;checkout:string;status:"planned"|"booked"|"done"|"cancelled";cost:number|null;currency:string;provider:string;url:string;rating:number|null;note:string;billing?:StayBilling};
 export const stayStatuses={planned:"Plánováno",booked:"Rezervováno",done:"Absolvováno",cancelled:"Zrušeno"};
-export const blankStay=(trip?:Trip):Stay=>({id:uid(),tripId:trip?.id||"",name:"",city:"",address:"",checkin:trip?.start||"",checkout:trip?.end||"",status:"booked",cost:null,currency:"CZK",provider:"Booking.com",url:"",rating:null,note:""});
+export const blankStay=(trip?:Trip):Stay=>({id:uid(),tripId:trip?.id||"",name:"",city:"",address:"",checkin:trip?.start||"",checkout:trip?.end||"",status:"booked",cost:null,currency:"CZK",provider:"Booking.com",url:"",rating:null,note:"",billing:{mode:"auto"}});
 export const nights=(s:Stay)=>Math.max(0,Math.round((Date.parse(s.checkout)-Date.parse(s.checkin))/86400000)||0);
 export const stayCost=(s:Stay)=>s.cost===null?"—":new Intl.NumberFormat("cs-CZ",{maximumFractionDigits:2}).format(s.cost)+" "+s.currency;
 export function bookingSearch(city:string,checkin:string,checkout:string,adults:number,rooms:number){const q=new URLSearchParams({ss:city,group_adults:String(adults),no_rooms:String(rooms),group_children:"0"});if(checkin&&checkout&&checkout>checkin){q.set("checkin",checkin);q.set("checkout",checkout)}return "https://www.booking.com/searchresults.cs.html?"+q.toString()}

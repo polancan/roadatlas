@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import ts from "typescript";
 const tmp=mkdtempSync(join(tmpdir(),"roadatlas-route-tests-"));
 try {
- for(const name of ["model","vignette-model","route-engine","travel-tools-model","offline-pack","photo-model","stay-model","garage-model"]){
+ for(const name of ["model","vignette-model","trip-costs","split-model","route-engine","travel-tools-model","offline-pack","photo-model","stay-model","garage-model"]){
   const source=readFileSync(new URL("../app/"+name+".ts",import.meta.url),"utf8");
   writeFileSync(join(tmp,name+".js"),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)
  }

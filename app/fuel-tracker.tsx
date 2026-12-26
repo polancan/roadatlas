@@ -38,7 +38,7 @@ export default function FuelTracker({trip,patch,readOnly,workspace}:{trip:Trip;p
   let costs=trip.costs.filter(c=>c.id!==entry.costId);
   if(phase!=="start"){
    const previous=trip.costs.find(c=>c.id===entry.costId),vehicle=vehicles.find(v=>v.id===normalized.vehicleId),occupants=people.filter(p=>p.vehicleId===normalized.vehicleId).map(p=>p.id);
-   const c:Cost={...previous,id:normalized.costId,fuelId:normalized.id,name:"Tankování"+(vehicle?" · "+vehicle.name:"")+" · "+normalized.date,category:"Palivo",planned:previous?.planned||0,actual:czk(normalized.amount,normalized.rate),payerId:payer||undefined,splitIds:previous?.splitIds??(occupants.length?occupants:undefined),currency:normalized.currency,exchangeRate:normalized.rate,rateDate:normalized.rateDate,foreignActual:normalized.currency==="CZK"?undefined:normalized.amount,date:normalized.date};
+   const c:Cost={...previous,id:normalized.costId,fuelId:normalized.id,name:"Tankování"+(vehicle?" · "+vehicle.name:"")+" · "+normalized.date,category:"Palivo",planned:previous?.planned||0,actual:czk(normalized.amount,normalized.rate),payerId:payer||undefined,splitIds:previous?previous.splitIds:(vehicles.length&&normalized.vehicleId!=="default"?occupants:undefined),currency:normalized.currency,exchangeRate:normalized.rate,rateDate:normalized.rateDate,foreignActual:normalized.currency==="CZK"?undefined:normalized.amount,date:normalized.date};
    costs=[...costs,c];
   }
   patch({fuelLogs:[...logs.filter(l=>l.id!==normalized.id),normalized],costs});reset(normalized.vehicleId);setMsg(phase==="start"?"Odjezd zaznamenán. Při dalším tankování zadejte litry a tachometr.":phase==="end"?"Návrat zaznamenán. Spotřeba je vypočtena z celého výletu.":"Tankování zapsáno do deníku a rozpočtu.");

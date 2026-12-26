@@ -1,7 +1,7 @@
 /* Only static, non-personal application files are cached. API, auth and
  * authenticated app HTML always go to the server. No location tracking in SW. */
-const CACHE="roadatlas-offline-v16-1";
-const shell=["/offline-journal.html","/offline-journal.css","/manifest.webmanifest","/icons/icon-192.png","/icons/icon-512.png","/icons/apple-touch-icon.png",...["model","vignette-model","stay-model","photo-model","travel-tools-model","document-tools","workspace-model","offline-device","offline-screen"].map(n=>"/offline/"+n+".js")];
+const CACHE="roadatlas-offline-v18-1";
+const shell=["/offline-journal.html","/offline-journal.css","/manifest.webmanifest","/icons/icon-192.png","/icons/icon-512.png","/icons/apple-touch-icon.png",...["model","vignette-model","trip-costs","stay-model","photo-model","travel-tools-model","document-tools","workspace-model","offline-device","offline-screen"].map(n=>"/offline/"+n+".js")];
 const ocr=["/ocr/tesseract.min.js","/ocr/worker.min.js","/ocr/tesseract-core-lstm.wasm.js","/ocr/ces.traineddata.gz","/ocr/eng.traineddata.gz","/ocr/deu.traineddata.gz"];
 const paths=new Set([...shell,...ocr]);
 async function cacheFiles(urls){const c=await caches.open(CACHE);for(const path of urls){const response=await fetch(path,{cache:"reload",credentials:"same-origin"});if(!response.ok||response.redirected)throw Error("Offline soubor nedostupný: "+path);

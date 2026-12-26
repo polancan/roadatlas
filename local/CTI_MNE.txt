@@ -1,3 +1,14 @@
+ROADATLAS V18 LOCAL – VYÚČTOVÁNÍ
+================================
+- Rozpočet cest → Náklady z rezervací a trasy / Vyúčtování výletu.
+- Palivo, ubytování, mýto, známky, parkování, trajekty a ostatní náklady.
+- U ubytování potvrďte skutečnou platbu, plátce a účastníky. Starší
+  rezervace propojte s existujícím výdajem nebo zahrňte samostatně.
+- Vyúčtování po kategoriích, CSV (Excel), tisk do PDF.
+- Aktualizace V17: po zastavení serveru zazálohujte celou složku data;
+  přeneste ji do rozbalené V18. Nemění se schéma databáze.
+- Dokumentace: source/docs/settlement.md. SMTP z V17 zůstává zachováno.
+
 ROADATLAS V17 LOCAL – SMTP A NOTIFIKACE
 =======================================
 - Po prvním spuštění a přihlášení: Můj účet → Nastavení e-mailů a notifikací.

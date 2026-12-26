@@ -122,7 +122,7 @@ try {
       // A restored snapshot may contain old invitations or messages. Pause until administrator enables SMTP again.
       try{await readFile(resolve(dataDir,".mail-restored"));const c=await loadSettings(mailDb,mailKey);await mailDb.prepare("INSERT INTO roadatlas_mail_settings(id,payload) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").bind(await seal({...c,enabled:false},mailKey)).run();await mailDb.prepare("UPDATE roadatlas_mail_queue SET status='cancelled',payload='',error='Obnoveno ze zálohy' WHERE status IN ('queued','failed','uncertain')").run();await mailDb.prepare("DELETE FROM roadatlas_mail_resets").run();await unlink(resolve(dataDir,".mail-restored"))}catch(e){if(e.code!=="ENOENT")throw e}
       stopMail=startMailRunner(mailDb,mailKey);
-      console.log("\nRoadAtlas V17 LOCAL je spuštěn.\n"+url+"\nOtevřete tuto adresu v prohlížeči. Ukončení: Ctrl+C.\nFotografie a databáze: "+dataDir);
+      console.log("\nRoadAtlas V18 LOCAL je spuštěn.\n"+url+"\nOtevřete tuto adresu v prohlížeči. Ukončení: Ctrl+C.\nFotografie a databáze: "+dataDir);
       keepLock=true;
       if (openBrowser) {
         const [program,params] = process.platform==="win32"?["cmd.exe",["/d","/c","start","",url]]:process.platform==="darwin"?["open",[url]]:["xdg-open",[url]];

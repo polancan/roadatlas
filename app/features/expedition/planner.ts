@@ -1,5 +1,5 @@
 import {getRoute,routePolicy,plannedRouteKey,type Route,type RoutePolicy,type Trip} from "../../model";
-import {allTripCosts} from "../../vignette-model";
+import type {Stay} from "../../stay-model";
 import {splitSummary} from "../../split-model";
 import {projectPoint,type RoadPath} from "./geometry";
 import type {FuelPlan,Place,Variant,VariantExtra,Journey} from "./model";
@@ -11,13 +11,14 @@ export function variantTrip(t:Trip,variant:Variant):Trip{
  return {...t,route:undefined,routing:{defaults,legs}};
 }
 export function validVariant(t:Trip,r:Route){return r.signature===plannedRouteKey(t)}
-export function comparison(t:Trip,r:Route,extra?:VariantExtra){
+export function comparison(t:Trip,r:Route,extra?:VariantExtra,stays:Stay[]=[]){
  const roadKm=r.roadKm??(r.legs?.some(l=>l.ferry)||r.ferryKm?undefined:r.km);
  // Use the existing budget logic, including per-vehicle manually overridden km
  // and prorated vignettes. Other planned costs are kept fixed. Extras are
  // incremental, not a second copy of already recorded tolls or ferry costs.
- const fixed=allTripCosts(t).reduce((sum,c)=>sum+c.planned,0);
- const fuel=roadKm===undefined?null:splitSummary(t,roadKm).fuel/100;
+ const summary=splitSummary(t,roadKm??0,stays);
+ const fixed=(summary.planned-summary.groups.fuel.planned)/100;
+ const fuel=roadKm===undefined&&!summary.manualFuel?null:summary.groups.fuel.planned/100;
  const total=fuel===null?null:fixed+fuel+(extra?.tolls||0)+(extra?.other||0);
  return {roadKm,km:r.km,hours:r.hours,fuel,fixed,total,tolls:extra?.tolls,other:extra?.other,manualKm:t.vehicles?.some(v=>!!v.manualKm)||false,unpricedFerry:r.legs?.some(l=>l.ferry)||false,unknownToll:r.legs?.some(l=>l.toll!==false)??true};
 }

@@ -1,4 +1,4 @@
-# RoadAtlas Local (V17)
+# RoadAtlas Local (V18)
 
 From the repository root, install project dependencies and run `npm run build`.
 Then run `node scripts/package-local.mjs ../RoadAtlas_Local` to prepare a new
@@ -15,6 +15,8 @@ creates invitations; the hosted Site still uses its own authenticated identity.
 `node verify-local.mjs` tests in a disposable temporary data directory.
 `--verify-seed` additionally tests a copy of the bundled empty/migrated database.
 
+
+V18 settlement: [cost categories, linked accommodation and exports](../docs/settlement.md).
 
 V17 local SMTP: [configuration, notifications, security and tests](../docs/smtp.md).
 In an existing local installation, stop the server, back up the entire data

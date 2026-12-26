@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import ts from "typescript";
 const tmp=mkdtempSync(join(tmpdir(),"roadatlas-vignette-tests-"));
 try {
- for(const name of ["model","vignette-model","split-model","exchange-model"]){
+ for(const name of ["model","vignette-model","trip-costs","split-model","exchange-model"]){
   const source=readFileSync(new URL("../app/"+name+".ts",import.meta.url),"utf8");
   writeFileSync(join(tmp,name+".js"),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)
  }

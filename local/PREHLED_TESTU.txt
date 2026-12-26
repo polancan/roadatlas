@@ -1,3 +1,11 @@
+V18 – doplňující regresní testy
+- Výpočet na haléře ve čtyřech kategoriích, více vozidel a účastníků.
+- Rezervace, kurz, potvrzená platba, storno, propojení bez dvojího účtování.
+- Tankování, trajekt, roční známka, nerovnoměrná posádka, chybějící plátce.
+- CSV a HTML (bez vloženého skriptu), offline itinerář, statistiky a JSON.
+- Spustit ze zdrojů: node scripts/settlement-test.mjs.
+- Ručně: ověřte tlačítka stažení a tisk ve vašem prohlížeči / telefonu.
+
 V17 – doplňující regresní testy:
 - Build Vite/Vinext: OK.
 - Syntetický SMTP TLS server: testovací zpráva, pozvánka, potvrzení registrace,
