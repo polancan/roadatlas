@@ -1,0 +1,179 @@
+ROADATLAS V15 – LOKÁLNÍ TESTOVACÍ VYDÁNÍ
+=========================================
+Datum: 25. 12. 2026
+Vychází z RoadAtlas V13. Nově technické profily, soupravy, příprava a pravidla,
+soukromé dokumenty a úplný lokální snapshot databáze a příloh.
+
+WINDOWS 10/11 (x64)
+1. ZIP celý rozbalte například do C:\RoadAtlas. Nespouštějte jej přímo ze ZIPu.
+2. Pokud ještě nemáte Node.js, nainstalujte Node.js 24 LTS x64
+   (minimální verze 22.13) z https://nodejs.org/ včetně npm.
+3. Dvojklikněte na START_RoadAtlas.cmd.
+   První start nainstaluje uzamčené závislosti z npm, potřebuje internet.
+   Další starty už závislosti nestahují.
+4. Adresa aplikace: http://127.0.0.1:8787/
+   Spouštěč se pokusí otevřít prohlížeč; případně otevřete adresu ručně.
+5. Okno konzole nechte otevřené. Ukončení: Ctrl+C a vyčkejte na ukončení.
+   Pokud je port 8787 obsazený, v CMD lze spustit:
+   START_RoadAtlas.cmd --port 8788
+   Potom použijte http://127.0.0.1:8788/.
+
+LINUX / MACOS
+Nainstalujte Node.js 22.13+ (doporučeno 24 LTS) a npm.
+V terminálu v rozbalené složce spusťte: bash start.sh
+Otevřete http://127.0.0.1:8787/
+Architektura závisí na podporovaných binárkách runtime workerd.
+Na Windows x64 je balíček navržený; test zde proběhl na Linuxu x64.
+
+DATABÁZE A SOUBORY
+- data/db/ obsahuje již inicializovanou SQLite databázi všech tabulek RoadAtlas.
+  Při startu se ověří databázové migrace; chybějící použije automaticky.
+- data/files/ je lokální perzistentní úložiště fotografií a účtenek.
+- Databáze je prázdná, bez osobních dat a bez testovacích záznamů.
+- D1/R2 rozhraní aplikace obsluhuje lokální Miniflare/workerd.
+  Nepotřebujete Cloudflare účet, ChatGPT účet, SQL Server ani externí DB.
+- Po ukončení zkopírujte CELÝ adresář data (db i files) do zálohy.
+  Obnova: při vypnuté aplikaci nahraďte celý adresář data ověřenou zálohou.
+  Zachovejte strukturu a jména souborů; za běhu SQLite spravuje WAL soubory.
+- Aktualizace: vždy zálohujte data. Nikdy nerozbalujte nový čistý balíček přes
+  stávající složku data. Přeneste celou starou složku data po vypnutí serveru.
+
+IMPORT STÁVAJÍCÍCH CEST
+Ve webové RoadAtlas otevřete Nastavení a zálohy -> Exportovat JSON.
+V lokální instanci otevřete stejnou stránku -> Importovat zálohu.
+Tím lze přenést výlety, místa, rozpočty, ubytování a další záznamy.
+Fotografie a uložené originály účtenek nejsou součástí tohoto JSON exportu;
+pro úplný přenos je nutné zvlášť přenést soubory a jejich vazby.
+Webová a lokální instance jsou nezávislé a automaticky se nesynchronizují.
+
+BEZPEČNOST A OMEZENÍ
+- Přístup je pouze z tohoto počítače (127.0.0.1). Jeden místní vlastník,
+  automatické přihlášení pro lokální použití, žádné heslo ani cloudové tokeny.
+  Každý uživatel počítače, který může přistoupit k lokálnímu serveru/souborům,
+  má přístup k datům. Použijte vlastní účet Windows a zabezpečení složky.
+- NEZPŘÍSTUPŇUJTE tuto verzi na LAN ani na internetu (ani přes IIS/reverzní
+  proxy). Pro více skutečných uživatelů / mobilní přístup je nutné samostatné
+  přihlašování, TLS a ověřené zabezpečení.
+- Mapové podklady, vyhledávání míst, výpočty tras a historické kurzy mohou
+  vyžadovat internet a dostupnost veřejných služeb. Kurzy lze zadávat ručně.
+- OCR engine i jazyková data jsou součástí balíčku; rozpoznávání na zařízení.
+  OCR, import GPX, itinerary, garáž, výdaje a dálniční známky jsou součástí V13.
+- Přímý import PDF a nativní živé přenosy GPS nejsou dosud hotové.
+- Nativní projekty iOS a Android jsou pouze zdrojové kódy ve source/.
+
+STRUKTURA
+dist/         předpřipravená aplikace, včetně mapových dat a OCR assetů
+data/         čistá inicializovaná SQLite databáze a úložiště souborů
+migrations/   SQL databázové migrace
+source/       zdrojový kód pro další vývoj (bez identifikátoru cloudového Site)
+local-server.mjs   lokální runner
+verify-local.mjs   volitelný test na čerstvé dočasné databázi (node verify-local.mjs)
+package*.json     uzamčené runtime závislosti
+
+Pro vývoj zdrojů přejděte do source/ a použijte npm ci / npm run build.
+Spouštěč běžně NEPOTŘEBUJE kompilaci ani vývojové závislosti.
+
+TESTY
+- TEST_RoadAtlas.cmd spustí automatický test s oddělenou dočasnou databází
+  a bez změny vašich dat (nejdříve spusťte instalaci přes START_RoadAtlas.cmd).
+- QA_testovaci_soubory/ obsahuje syntetické vstupy pro ruční funkční testování.
+- PREHLED_TESTU.txt uvádí rozsah skutečného ověření a známá omezení.
+
+V14 – AKTUALIZACE ZE STARŠÍ VERZE
+1. Ukončete původní RoadAtlas. V13 nezná nový databázový zámek.
+2. Rozbalte V14 do NOVÉ složky. Zálohujte celou původní složku data.
+3. Nahraďte prázdnou složku data ve V14 kopií původní složky data.
+   Nikdy nepřepisujte vlastní data prázdnou databází z ZIPu.
+4. Spusťte START_RoadAtlas.cmd. Migrace se použije automaticky.
+   Původní verzi i data ponechte jako bezpečnou zálohu.
+
+ÚPLNÁ LOKÁLNÍ ZÁLOHA / OBNOVA
+- Ukončete RoadAtlas přes Ctrl+C a vyčkejte na ukončení okna.
+- BACKUP_RoadAtlas.cmd vytvoří adresářový snapshot v backups/
+  s celou SQLite databází, přílohami a kontrolními součty SHA-256.
+- RESTORE_RoadAtlas.cmd vyžaduje cestu ke složce s manifest.json a
+  výslovné potvrzení. Obnova zkontroluje každý soubor a zachová
+  původní data v data.before-restore-*; nemažte je, dokud vše neověříte.
+- Ze zálohy aplikace nedělá šifrovaný archiv. Chraňte soubory před
+  nepovolaným přístupem. Je-li aplikace spuštěna, zálohování se odmítne.
+- Pokud po havárii zůstane data.roadatlas-lock, zámek odstraňte jedině
+  po ověření, že žádný proces nepoužívá daná data.
+- Pro Linux/macOS: node local-snapshot.mjs backup [cilova-slozka];
+  ROADATLAS_CONFIRM_RESTORE=yes node local-snapshot.mjs restore cesta.
+
+NOVÉ FUNKCE
+- Příprava a pravidla v levém menu (mobil: Menu). Technické profily
+  navázané na vozidla z garáže, výletové parametry, soupravy a ručně
+  vedená pravidla. Filtr je orientační; nezohledňuje zákonné zóny.
+- Dokumenty: privátní přílohy spravované vlastníkem, max. 10 MB na soubor,
+  150 souborů / 300 MB včetně koše; koš, stažení a trvalé odstranění.
+- Základní JSON neobsahuje nové moduly ani binární soubory; samostatný
+  plánovací JSON ve stejné sekci se importuje po obnově hlavního JSON.
+- Nové moduly potřebují dostupné lokální API. Offline deník zůstává beze změny.
+
+V15 – NOVÉ MODULY A AKTUALIZACE ZE V14
+- Ukončete V14, zálohujte celou složku data. V15 rozbalte do nové
+  složky a prázdná data z ZIPu nahraďte KOPIÍ vlastní složky data.
+  Schéma databáze V14 se nezměnilo; nové typy záznamů mají vlastní verze.
+  POZOR: návrat na V14 vyžaduje obnovu staršího snapshotu.
+- V levém menu otevřete Příprava a pravidla. Nové záložky Emisní zóny,
+  Kempy a noclehy, Porovnání tras a Tankování a dojezd.
+- Pravidla: vytvořte vlastní pravidlo s podmínkami a zdrojem, pak v Emisní
+  zóny importujte jeho hranici jako jeden GeoJSON Polygon/MultiPolygon či
+  ruční obdélník. V QA_testovaci_soubory je syntetický příklad, který
+  NEPŘEDSTAVUJE skutečnou právní zónu. Přepočítejte platnou trasu.
+- Kempy/stanice: vyhledejte v okolí zastávky nebo konkrétního kilometru
+  vypočítané silniční trasy (veřejný Overpass, potřeba internetu). Uložte
+  vlastní vybavení, cenu, zdroj, datum. Mapová data neověřují oprávnění
+  k nocování či vjezdu ani dostupnost paliva. Vložení místa do itineráře
+  zneplatní starou trasu. Mezi terminály vlastního trajektu nelze vkládat.
+- Porovnání: vypočtěte jednotlivé varianty, odhad zahrnuje existující náklady
+  a známky, příplatky jsou pouze pro srovnání; výběr varianty mění jen plán.
+- Tankování: zadejte dojezd, rezervu, spotřebu a cenu, přidejte kompatibilní
+  stanice, doplňte jejich ceny. Vzdálenost od trasy je vzdušná, nikoli
+  navigační zajížďka. Jednotky l, kg, kWh; skutečná evidence plná–plná
+  zůstává beze změny. Tlačítko Uložit plán je nutné pro trvalé uložení.
+- Export plánovací JSON v2 je v záložce Záloha; import v1 z V14 funguje.
+  Úplný lokální snapshot V14/V15 obsahuje i tyto nové typy a přílohy.
+
+V16 – UZIVATELSKE UCTY, KONTAKTY A SPRAVA PRISTUPU
+- Pred aktualizaci ukoncete V15 a zalozte uplnou zalohu slozky data.
+  V16 rozbalte do NOVE slozky, prazdna data nahradte kopii vlastni slozky
+  data ze V15. Pri startu se automaticky pouzije aditivni migrace 0005.
+  Pokud se potrebujete vratit na V15, obnovte zalohu vytvorenou pred V16.
+- START_RoadAtlas.cmd spusti aplikaci na localhostu. Prvni spusteni
+  V16 vyzaduje zalozit heslo spravce (12 a vice znaku). Prihlasovaci
+  jmeno spravce: spravce. Puvodni data a ID vlastnika zustavaji zachovana.
+  Zadny vychozi heslovy ucet se v ZIP nedodava.
+- Uzivatele a sdileni: registrace/ulozeni vlastni kontaktni karty, telefon,
+  email, adresa, nouzovy kontakt, zmena hesla a odhlaseni. Spravce vytvari
+  jednorazove registracni kody s platnosti 7 dni; predejte kod pozvanemu
+  bezpecnou cestou. Pozvany zvoli "Mam pozvanku" na prihlasovaci strance
+  a nastavi heslo. Kazdy ma vlastni atlas. Pozvanky se neposilaji emailem.
+- Ve sprave uctu muze spravce zakazat/povolit bezne ucty, nastavit nove
+  heslo a ukoncit jejich relace. Spravce nelze zakazat. Ztrata hesla
+  spravce neni resitelna emailem; hlidejte si jej a zalohy.
+- Uzivatel pozvany do konkretniho prostoru musi mit i prislusne clenstvi
+  (spravce prostoru zadava jeho email a roli). Pri prvnim pristupu se
+  clenstvi trvale spoji s identifikaci uctu, ne pouze s emailovou adresou.
+- Cestujici a kontakty: uprava stejneho seznamu osob jako v rozpoctu, i bez
+  uctu; vyhledavani, telefonni cisla, email, adresa, nouzove kontakty,
+  prevzeti existujici karty a export VCF do telefonu. Export vsech kontaktu
+  nebo jedne karty; nouzove kontakty se do VCF nedavaji.
+- Sdileni vlastniho kontaktu v adresari je dobrovolne (jmeno, telefon,
+  kontaktni email). Adresa a nouzovy kontakt se nepredavaji automaticky.
+  Kontakt ulozeny do sdileneho vyletu vidi clenove prostoru, vcetne vieweru.
+  Kopie vyletu do jineho prostoru vynecha kontaktni udaje i odkazy na ucty.
+  Cestovni JSON zahrnuje kontaktni karty ucastniku, ne prihlasovaci udaje.
+  Profil lze exportovat zvlast. Kompletni lokalni snapshot zahrnuje i ucty
+  a profily; zachazejte s nim jako se soukromou citlivou zalohou.
+- Hesla jsou solena/hashovana PBKDF2-SHA256, 600 000 iteraci; relace
+  a pozvanky maji ulozeny jen hash tokenu. Server je pouze 127.0.0.1.
+  NENI urcen k vystaveni do internetu ani ke zmenam bind adresy.
+- Offline data jsou v prohlizeci ulozena nesifrovane. Na sdilenem PC
+  pouzijte oddeleny profil prohlizece pro kazdy ucet. Online denik kontroluje
+  prihlaseny ucet; odhlaseni odstrani cistou kopii, neodeslane zaznamy
+  nejdrive synchronizujte nebo bezpecne zalohujte a odstrante. Offline
+  uloziste nelze chranit pred jinou osobou s pristupem k temuz OS profilu.
+- Hosted Site nadale pouziva prihlaseni ChatGPT a soukrome publikum.
+  Lokalni registrace a hesla nejsou v hosted API dostupne.

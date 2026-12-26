@@ -134,3 +134,10 @@ GeoJSON a průnik s uloženou trasou; mapoví kandidáti OSM), **Kempy a noclehy
 Starší V14 JSON import je podporován, nové plánovací exporty jsou v2.
 Testy: `node scripts/expedition-test.mjs`, `node scripts/planning-test.mjs`
 a předchozí regresní testy. [Architektura](docs/architecture.md).
+
+### V16 – účty a kontaktní karty
+
+- Hosted: ChatGPT signs in users; RoadAtlas registration is a private profile associated with the stable authenticated user ID. Site audience remains unchanged. Group invitations still require Site access.
+- Local: first start creates the reserved administrator `spravce` (minimum 12-character password) and retains the V15 owner ID/data scope. One-time invitations create separate accounts; administrators may disable accounts, revoke sessions or set a replacement password. Users change their own passwords. Loopback-only; do not expose the runner to the Internet. Local credentials and sessions are never used by the hosted Worker.
+- Each trip has a shared roster (the same participant IDs as cost allocation). Optional contact cards and account links are included in trip JSON; people without a login remain supported. Copying a trip into another workspace omits contact cards and account links. Consent-based directory exposes only name, phone and contact email to existing workspace members; home address/emergency contact stay private until deliberately added to a trip.
+- Offline copies are unencrypted browser storage. Use a separate browser profile per account and a locked device; logout removes a clean offline copy and refuses to discard pending unsynced data. Full local snapshots include account hashes and contacts and must be kept private. Reverting to a pre-V16 executable requires restoring the matching pre-upgrade snapshot.

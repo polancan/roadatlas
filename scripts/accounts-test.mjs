@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import ts from "typescript";
+const code=ts.transpileModule(readFileSync(new URL("../app/features/accounts/model.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const m={};new Function("exports",code)(m);
+const p=m.cleanProfile({name:" Test osoba ",contact:{phone:"+420 123 456 789",email:"qa@example.invalid",address:"Testovací 123",emergencyName:"Test",emergencyPhone:"1234567"},shareContact:true,revision:0});
+assert.equal(p.name,"Test osoba");assert.equal(m.phoneHref(p.contact.phone),"tel:+420123456789");assert.equal(m.phoneHref("javascript:alert"),undefined);
+const shared=m.sharedContact(p.contact);assert.equal(shared.address,"");assert.equal(shared.emergencyPhone,"");assert.equal(shared.phone,p.contact.phone);assert.equal(shared.email,p.contact.email);
+for(const value of [{...p,name:""},{...p,revision:-1},{...p,shareContact:"yes"},{...p,contact:{email:"bad"}},{...p,contact:{address:"a".repeat(501)}},{...p,contact:{phone:42}},{...p,contact:{phone:null}}])assert.throws(()=>m.cleanProfile(value));
+const vcf=m.vCards([{name:"Žaneta; QA,\nTest",contact:p.contact}]);assert.match(vcf,/BEGIN:VCARD\r\nVERSION:3.0/);assert.ok(vcf.includes("Žaneta\\; QA\\,\\nTest"));assert.ok(!vcf.includes("EMERGENCY"));assert.ok(vcf.split("\r\n").every(s=>Buffer.byteLength(s)<=75));
+console.log("OK — contact validation, safe phone links, revision, explicit directory projection.");

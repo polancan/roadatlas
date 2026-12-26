@@ -1,0 +1,105 @@
+ROADATLAS V13 – PŘEHLED KONTROLY (25. 12. 2026)
+
+OVĚŘENO AUTOMATICKY
+- TypeScript a produkční webový build.
+- Kompletní běh lokálního serveru Miniflare/SQLite: inicializace databáze,
+  aplikace a statické soubory, lokální identita, ochrana proti cizím originům.
+- JSON export skutečných uložených dat, přesná shoda po obnově do odděleného
+  prázdného prostoru, zamítnutí nepovoleného prostoru, stale revision konflikt.
+- Validace záloh: povinná vnitřní struktura, GPS souřadnice, duplicitní
+  identifikátory, nesprávná verze, neplatný JSON, limit 900 000 znaků,
+  zachování českých znaků a BOM, kompatibilní version 1.
+- Vytvoření/kopie cestovního prostoru, oddělená data, lokální role;
+  test živého GPS API: souhlas, přidání bodu, izolace, ukončení.
+- Fotografie: metadata GPS, uložení, stažení originálu s hlavičkou attachment,
+  úprava, odstranění a persistence obrázků i JPEG účtenek po restartu.
+- CZK kurz 1 a odmítnutí neplatného data; výpočty EUR/CZK a ručního kurzu.
+- Spotřeba plná–plná, skutečné km, OCR zpracování rozpoznaného textu,
+  kontrola množství a ceny, EML dekódování, kandidáti tachometru.
+- Plán trasy s testovacími odpověďmi OSRM/Valhalla, preference dálnic/mýta,
+  trajekt, doba odbavení; rozdělení silničních a trajektových kilometrů.
+- Krátkodobé a roční dálniční známky včetně poměrného rozpočítání, přestupný rok,
+  platnost, vyúčtování a rozdělení nákladů, garáž, více cestujících/vozidel.
+- Offline merge: slučování nesouvisejících změn, zachování dat při konfliktu,
+  opakovaný import a nesprávný prostor, ochrana před neplatnou souřadnicí,
+  escapování HTML, výpočty statistik.
+- Live API izolované testy více uživatelů / více posádek (simulované identity).
+
+OVĚŘENO V TESTOVACÍM CHROME NÁHLEDU (ne na uživatelových datech)
+- Načtení všech hlavních sekcí aplikace bez pádu; plán, skutečná trasa,
+  garáž, rozpočet, ubytování, fotografie, atlas, nápady, statistiky a sdílení.
+- V12: skutečné stažení JSON z prohlížeče i serveru, kopírování, zpětný import
+  vyexportované zálohy, stažení offline zálohy JSON a offline balíčku HTML.
+- V13: import dvousegmentového GPX se 4 body, 1 pojmenovaným místem, 2,65 km.
+- Předvyplnění výdaje z vloženého textu s českou měnou a datem,
+  zobrazení uzavřeného měření paliva 900 km / 60 l = 6,67 l/100 km.
+
+ZBÝVÁ V PRAKTICKÉM TESTU NA VAŠEM PC/TELEFONU
+- Windows 10/11: sestaveno pro Node.js, miniflare 4.20260515.0;
+  samotný běh a testy ověřeny na Linuxu, nikoli přímo na Windows.
+- Skutečné mapy, geokódování, externí výpočet trasy, historický kurz ČNB
+  pro cizí měnu – závisí na internetu a dostupnosti veřejných služeb.
+- Čerstvé OCR z různých reálných fotografií, EXIF různých formátů,
+  tisk do PDF, offline bez připojení a synchronizace na reálných zařízeních.
+  OCR modely jsou v balíčku; přesnost závisí na kvalitě fotografií.
+- Nativní iOS a Android jsou pouze zdrojové kódy. APK, IPA ani nativní živá
+  autentizace nejsou součástí. V tomto běhu nebyl dostupný JDK kompilátor ani
+  Xcode. Webové sdílení polohy není spolehlivý GPS tracking na pozadí.
+- Lokální instalace je JEDNOUŽIVATELSKÁ na 127.0.0.1. Prostory jsou oddělené,
+  přihlášení více skutečných uživatelů z jiných zařízení vyžaduje zabezpečený server.
+- Booking.com se otevírá jako externí vyhledávání, import potvrzení je z textu,
+  EML a OCR obrázku; automatický příjem přeposlané pošty není připojen.
+- Přímý import PDF není implementovaný; lze vložit jeho zkopírovaný text
+  nebo OCR snímku. PDF deník je přes tisk prohlížeče.
+- JSON záloha je datová kopie JEDNOHO prostoru, bez binárních originálů a
+  nezahrnuje živé relace/sdílené účty. Úplná lokální záloha = složka data
+  zkopírovaná při vypnutém serveru. Datový stav prostoru max. 900 000 znaků.
+- GPX při importu zmenšuje geometrii pro zobrazení; vzdálenost se počítá
+  z originálních bodů. Duplicitní/překrývající se různé stopy mohou km sčítat.
+
+Databáze v ZIP je prázdná. Testovací soubory jsou oddělené pro ruční import.
+
+V14 – doplněné ověřené testy
+- TypeScript kontrola a produkční build. Migrace z čisté V13 DB bez změny starého schématu.
+- Profily, pravidla, filtrování neznámých údajů, soupravy, platnost, kontrola zdrojů.
+- Lokální produkční API: uložení a konflikt revizí, export/import do jiného prostoru,
+  neexistující odkazy a neplatné hodnoty, izolace prostorů, ochrana proti cross-site.
+- Nahrání dokumentu, kontrola MIME, stažení, koš, obnova, trvalé odstranění,
+  persistence po restartu; nové záznamy nezasahují do starého JSON.
+- Kompletní lokální snapshot: zámek, kontrolní součty, odmítnutí poškozeného
+  manifestu a zachování předchozích dat při obnově. Obnova čisté SQLite/R2 DB.
+- V14 navíc: ruční funkční testování nových obrazovek na mobilu je doporučeno;
+  testovací pravidla jsou syntetická a nepředstavují platné cestovní předpisy.
+
+V15 – uživatelské a integrační ověření
+- Produkční sestavení, TypeScript, V14 a předchozí modelové testy.
+- Zóna: průnik silniční geometrie, MultiPolygon a vnitřní prstenec, kontakty,
+  vyloučení trajektů, neplatná souřadnice, orientační datum a zdroje.
+- Porovnání: původní náklady, více vozidel, dálniční známky, ruční trajekt,
+  neznámé km, výpočet a zobrazení alternativy v prohlížeči.
+- Dojezd: dostupné / neznámé / neslučitelné palivo, cena, rezerva,
+  nedostatečný dojezd, nula silničních km, l/kg/kWh, projekce na trasu.
+- OSM: validace dotazu, parsování, selhání služby; v prohlížeči úspěšný
+  živý dotaz na mapové kandidáty zón i kempy/stání (syntetická zastávka).
+- Test prohlížeče: všechny 4 nové záložky, uložení vlastního profilu a kempu,
+  návrat do záložky se zachováním záznamu.
+- Lokální produkční API: původní testy V14, JSON v1/v2, odmítnutí
+  duplicit a chybějících vazeb, izolace prostorů, atomická obnova,
+  změny přežijí restart, původní výlet při uložení nového modulu nezměněn.
+- Fyzické telefony a všechny poskytované externí trasy nelze tímto testem
+  plně ověřit. Nejsou obsažena právní pravidla nebo živé ceny paliv.
+
+V16 – nové testy
+- Aditivní migrace V15 -> V16, čistý start a registrace vyhrazeného správce.
+- Dva oddělené účty s reálnými lokálními relacemi: registrace pozvánkou,
+  odmítnutí opakovaného kódu, neautentizovaný přístup, podvržená hlavička,
+  soukromé atlasy, heslo, reset, blokování, odhlášení a persistence.
+- Profily: revizní konflikty, validace, opt-in adresář jen členů prostoru;
+  soukromá adresa a nouzový kontakt se v adresáři nezobrazují.
+- Viewer nesmí zapsat změnu, editor může, odebrání oprávnění je okamžité
+  pro následující požadavek; v kopii výletu nejsou kontakty a accountId.
+- V1 JSON staré i nové kontaktní karty; odmítnutí neplatných údajů.
+- VCF: UTF-8, escapy, formát a délka řádků, nouzové kontakty vynechány.
+- Browser QA: registrace profilu, převzetí do výletu, uložení, rozpočet
+  a rozdělení existující známky mezi tři osoby; zpět na kontaktní karty.
+- Veškerá QA data byla syntetická a mimo produkční Site a seed databázi.

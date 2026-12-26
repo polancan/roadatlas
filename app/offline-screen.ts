@@ -1,5 +1,5 @@
 import {allTripCosts} from "./vignette-model";
-import {readDevice,readFiles,editDevice,clearDevice,backupDevice,syncDevice,type DeviceCopy,type DeviceFile} from "./offline-device";
+import {readDevice,readFiles,editDevice,clearDevice,backupDevice,syncDevice,matches,type DeviceCopy,type DeviceFile} from "./offline-device";
 import {uid,fmt,money,type Trip,type Cost,type FuelLog,type Stop,type State} from "./model";
 import {blankStay} from "./stay-model";
 import {currencies,czk,validateFuelLog,fuelSummary,validCoord,actualDistance,parseGpx} from "./travel-tools-model";
@@ -36,7 +36,7 @@ function renderEditor(t:Trip){
  const v=vehicleList(t);if(!v.some(x=>x.id===selectedVehicle)){selectedVehicle=t.vehicles?.[0]?.id||"default";phase=(t.fuelLogs||[]).some(l=>l.vehicleId===selectedVehicle)?"fill":"start"}
  let html="";
  if(mode==="plan"){
- html="<h2>Plán a ubytování</h2><p>"+esc(t.start||"Bez termínu")+" – "+esc(t.end||"")+"</p><p>"+esc(t.description)+"</p>"+t.stops.map(s=>'<div class="entry"><strong>'+esc(s.name)+'</strong><small>Den '+esc(s.day)+' · '+esc(s.time)+' · '+esc(s.kind)+'</small><p>'+esc(s.note)+'</p><small>'+esc(s.lat)+', '+esc(s.lng)+'</small></div>').join("")+"<h3>Ubytování</h3>"+(copy?.current.stays||[]).filter(s=>s.tripId===t.id).map(s=>'<div class="entry"><strong>'+esc(s.name)+'</strong><small>'+esc(s.checkin)+" – "+esc(s.checkout)+'</small><p>'+esc([s.address,s.city].filter(Boolean).join(", "))+'</p></div>').join("")+"<h3>Checklist</h3>"+t.checklist.map(c=>'<div class="entry">'+(c.done?"✓ ":"○ ")+esc(c.label)+'</div>').join("")+"<h3>Poznámky</h3><p>"+esc(t.notes)+"</p>";
+ html="<h2>Plán a ubytování</h2><p>"+esc(t.start||"Bez termínu")+" – "+esc(t.end||"")+"</p><p>"+esc(t.description)+"</p>"+t.stops.map(s=>'<div class="entry"><strong>'+esc(s.name)+'</strong><small>Den '+esc(s.day)+' · '+esc(s.time)+' · '+esc(s.kind)+'</small><p>'+esc(s.note)+'</p><small>'+esc(s.lat)+', '+esc(s.lng)+'</small></div>').join("")+"<h3>Ubytování</h3>"+(copy?.current.stays||[]).filter(s=>s.tripId===t.id).map(s=>'<div class="entry"><strong>'+esc(s.name)+'</strong><small>'+esc(s.checkin)+" – "+esc(s.checkout)+'</small><p>'+esc([s.address,s.city].filter(Boolean).join(", "))+'</p></div>').join("")+"<h3>Kontakty posádky</h3>"+(t.people||[]).map(p=>'<div class="entry"><strong>'+esc(p.name)+'</strong><p>'+esc(p.contact?.phone||"")+' '+esc(p.contact?.email||"")+'</p>'+((p.contact?.emergencyName||p.contact?.emergencyPhone)?'<small>Nouzový kontakt: '+esc(p.contact?.emergencyName||"")+' '+esc(p.contact?.emergencyPhone||"")+'</small>':"")+'</div>').join("")+"<h3>Checklist</h3>"+t.checklist.map(c=>'<div class="entry">'+(c.done?"✓ ":"○ ")+esc(c.label)+'</div>').join("")+"<h3>Poznámky</h3><p>"+esc(t.notes)+"</p>";
  $("editor").innerHTML=html;return;
  }
  if(mode==="gps"){
@@ -95,6 +95,15 @@ $("sync").onclick=()=>void sync();$("backup").onclick=()=>{if(copy)try{backupDev
 $("clear").onclick=async()=>{if(!copy)return;if(!confirm(copy.dirty?"Kopie obsahuje nesynchronizované změny a účtenky. Opravdu je chcete z tohoto zařízení odstranit?":"Odstranit místní kopii? Cloudová data zůstanou zachována."))return;try{await clearDevice(copy.generation);copy=undefined;render();status("Offline kopie odstraněna.")}catch(e){status(String(e),true)}};
 $<HTMLSelectElement>("trip").onchange=e=>{tripId=(e.target as HTMLSelectElement).value;selectedVehicle="";pendingReceipt=null;render()};
 document.querySelectorAll<HTMLButtonElement>("[data-mode]").forEach(b=>b.onclick=()=>{if(b.dataset.mode){mode=b.dataset.mode;pendingReceipt=null;render()}});
-window.addEventListener("online",()=>{status("Připojení obnoveno, synchronizuji…");void sync()});window.addEventListener("offline",()=>status("Bez připojení. Záznamy se ukládají do telefonu.",true));
-async function start(){try{copy=await readDevice();render();if(copy){status(navigator.onLine?"Offline deník připraven.":"Bez internetu · ukládám přímo do telefonu.");if(navigator.onLine)void sync()}else status("Místní kopie zatím není povolena.")}catch(e){status("Offline úložiště není dostupné: "+String(e),true)}}
+window.addEventListener("online",async()=>{if(await checkOnlineOwner()){status("Připojení obnoveno, synchronizuji…");void sync()}});window.addEventListener("offline",()=>status("Bez připojení. Záznamy se ukládají do telefonu.",true));
+async function checkOnlineOwner(){
+ if(!copy||!navigator.onLine)return true;
+ try{
+  const r=await fetch("/api/state?workspace="+encodeURIComponent(copy.workspace.id),{cache:"no-store",signal:AbortSignal.timeout(6000),redirect:"manual"});
+  if(r.status===401||r.status===403||r.type==="opaqueredirect"){copy=undefined;render();status("Offline kopie patří jinému nebo nepřihlášenému účtu. Přihlaste se ke správnému účtu.",true);return false}
+  if(r.ok){const j:any=await r.json();if(!matches(copy,j.workspace,j.identity)){copy=undefined;render();status("Offline kopie patří jinému účtu. Její data nebyla zobrazena.",true);return false}}
+ }catch{} // A connection failure is legitimate offline usage on a trusted device.
+ return true;
+}
+async function start(){try{copy=await readDevice();if(!await checkOnlineOwner())return;render();if(copy){status(navigator.onLine?"Offline deník připraven.":"Bez internetu · ukládám přímo do telefonu.");if(navigator.onLine)void sync()}else status("Místní kopie zatím není povolena.")}catch(e){status("Offline úložiště není dostupné: "+String(e),true)}}
 void start();

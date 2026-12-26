@@ -7,7 +7,7 @@ async function owner(ctx:Ctx){const {id}=await ctx.params;const user=await ident
 export const dynamic="force-dynamic";
 export async function GET(_req:Request,ctx:Ctx){
  try{const a=await owner(ctx);if(!a)return reply({error:"Pouze správce prostoru."},403);
- const members=await getDb().select({email:workspaceMembers.email,role:workspaceMembers.role}).from(workspaceMembers).where(eq(workspaceMembers.workspaceId,a.w.id));return reply({members});
+ const members=await getDb().select({email:workspaceMembers.email,role:workspaceMembers.role,userId:workspaceMembers.userId}).from(workspaceMembers).where(eq(workspaceMembers.workspaceId,a.w.id));return reply({members});
  }catch{return reply({error:"Nešlo načíst členy."},503)}
 }
 export async function POST(req:Request,ctx:Ctx){

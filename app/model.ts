@@ -1,8 +1,9 @@
+import type {Contact} from "./features/accounts/model";
 import type {Stay} from "./stay-model";
 export type Coord=[number,number];
 export type Stop={id:string;name:string;lat:number;lng:number;day:number;time:string;kind:string;note:string;visitedOn?:string;planStopId?:string;photoIds?:string[];source?:string};
 export type Cost={id:string;name:string;category:string;planned:number;actual:number;payerId?:string;splitIds?:string[];currency?:string;foreignPlanned?:number;foreignActual?:number;exchangeRate?:number;rateDate?:string;date?:string;fuelId?:string};
-export type Person={id:string;name:string;vehicleId?:string};
+export type Person={id:string;name:string;vehicleId?:string;contact?:Contact;accountId?:string};
 export type Vehicle={id:string;name:string;consumption:number;fuelPrice:number;manualKm?:number;garageId?:string};
 export type RoutePolicy={highways:"allow"|"prefer"|"avoid";tolls:"allow"|"avoid";ferries:"allow"|"prefer"|"avoid"};
 export type FerryPlan={name:string;operator?:string;departure?:string;minutes:number;checkinMinutes:number;km?:number;priceCzk?:number;reservationUrl?:string;note?:string};

@@ -1,0 +1,121 @@
+import { Miniflare, Log, LogLevel } from "miniflare";
+import {acquireDataLock} from "./local-lock.mjs";
+import { mkdir, readdir, readFile, realpath } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { spawn } from "node:child_process";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const initOnly = args.includes("--init-only");
+const openBrowser = args.includes("--open");
+let port = 8787;
+let dataDir = resolve(root, "data");
+for (let i=0; i<args.length; i++) {
+  if (args[i] === "--init-only" || args[i] === "--open") continue;
+  if (args[i] === "--port") { port = Number(args[++i]); continue; }
+  if (args[i] === "--data-dir") { if (!args[i+1]) throw Error("Chybí cesta k datům."); dataDir = resolve(args[++i]); continue; }
+  throw Error("Neznámý parametr: "+args[i]);
+}
+if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error("Port musí být 1024–65535.");
+await mkdir(dataDir, {recursive:true});
+dataDir=await realpath(dataDir);
+let unlock=async()=>{};
+let keepLock=false;
+
+const serverDir=resolve(root,"dist/server");
+async function moduleFiles(dir){
+  const found=[];
+  for(const entry of await readdir(dir,{withFileTypes:true})){
+    const path=resolve(dir,entry.name);
+    if(entry.isDirectory()) found.push(...await moduleFiles(path));
+    else if(/\.m?js$/.test(entry.name)) found.push(path);
+  }
+  return found;
+}
+const entry=resolve(serverDir,"local-entry.js");
+const modules=[entry,...(await moduleFiles(serverDir)).filter(p=>p!==entry).sort()].map(path=>({type:"ESModule",path}));
+const baseOptions = {
+  host:"127.0.0.1",
+  name:"roadatlas-v11-local",
+  modules,
+  modulesRoot:serverDir,
+  cf:false,
+  compatibilityDate:"2026-05-15",
+  compatibilityFlags:["nodejs_compat"],
+  bindings:{ROADATLAS_OWNER_EMAIL:"local-owner@roadatlas.invalid",ROADATLAS_LOCAL_AUTH:"1"},
+  d1Databases:{DB:"roadatlas-local-d1-v11"},
+  r2Buckets:{BUCKET:"roadatlas-local-files"},
+  d1Persist:resolve(dataDir,"db"),
+  r2Persist:resolve(dataDir,"files"),
+  assets:{directory:resolve(root,"dist/client"),binding:"ASSETS",routerConfig:{has_user_worker:true}},
+  log:new Log(LogLevel.WARN),
+};
+
+async function initialize() {
+  const local = new Miniflare({...baseOptions,port:0});
+  try {
+    await local.ready;
+    const db = await local.getD1Database("DB");
+    await db.prepare("CREATE TABLE IF NOT EXISTS _roadatlas_local_migrations (name TEXT PRIMARY KEY NOT NULL, sha256 TEXT NOT NULL, applied_at INTEGER NOT NULL)").run();
+    const entries = (await readdir(resolve(root,"migrations"))).filter(n=>/^\d{4}_.+\.sql$/.test(n)).sort();
+    if (!entries.length) throw Error("Chybí databázové migrace.");
+    for (const name of entries) {
+      const sql = await readFile(resolve(root,"migrations",name),"utf8");
+      const sha = createHash("sha256").update(sql).digest("hex");
+      const old = await db.prepare("SELECT sha256 FROM _roadatlas_local_migrations WHERE name=?").bind(name).first();
+      if (old) { if (old.sha256!==sha) throw Error("Migrace "+name+" byla po použití změněna. Obnovte původní soubor."); continue; }
+      // These shipped, trusted schema migrations are simple DDL, with no
+      // semicolons in strings. Each migration and ledger record are atomic.
+      const list = sql.replace(/^\s*--.*$/gm,"").split(";").map(s=>s.trim()).filter(Boolean);
+      await db.batch([...list.map(s=>db.prepare(s)), db.prepare("INSERT INTO _roadatlas_local_migrations (name,sha256,applied_at) VALUES (?,?,?)").bind(name,sha,Date.now())]);
+      console.log("Databáze: použita migrace "+name);
+    }
+    const schema = await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('travel_state','travel_photos','road_atlas_members','road_atlas_workspaces','road_atlas_live_sessions','road_atlas_planning_records','road_atlas_documents','road_atlas_account_profiles','road_atlas_local_accounts','road_atlas_local_sessions','road_atlas_local_invitations','road_atlas_local_auth_attempts')").all();
+    if (schema.results.length!==12) throw Error("Neúplná databáze; obnovení zálohy nebo kontrola migrací je nutná.");
+    console.log("Databáze SQLite připravena: "+resolve(dataDir, "db"));
+  } finally { await local.dispose(); }
+}
+
+try {
+  unlock=await acquireDataLock(dataDir);
+  await initialize();
+  if (!initOnly) {
+    const priorSignals=new Map(["SIGINT","SIGTERM"].map(signal=>[signal,new Set(process.listeners(signal))]));
+    const mf = new Miniflare({...baseOptions,port});
+    let closing = false;
+    const close = async () => {
+      if (closing) return;
+      closing = true;
+      console.log("\nUkončuji RoadAtlas; ukládám lokální data…");
+      await mf.dispose();
+      await unlock();
+    };
+
+    try {
+      const addr = await mf.ready;
+      if (Number(addr.port)!==port) throw Error("Požadovaný port "+port+" není dostupný.");
+      const url = "http://127.0.0.1:"+port+"/";
+      const r = await fetch(url+"api/local-auth/status");
+      if (!r.ok) throw Error("Kontrola aplikace selhala (HTTP "+r.status+").");
+      // Miniflare registers a signal hook that exits immediately. This dedicated
+      // local runner must close the worker before releasing the backup lock.
+      for(const [signal,prior] of priorSignals){
+        for(const listener of process.listeners(signal))if(!prior.has(listener))process.removeListener(signal,listener);
+        process.on(signal,()=>{void close().then(()=>process.exit(0),()=>process.exit(1));});
+      }
+      console.log("\nRoadAtlas V16 LOCAL je spuštěn.\n"+url+"\nOtevřete tuto adresu v prohlížeči. Ukončení: Ctrl+C.\nFotografie a databáze: "+dataDir);
+      keepLock=true;
+      if (openBrowser) {
+        const [program,params] = process.platform==="win32"?["cmd.exe",["/d","/c","start","",url]]:process.platform==="darwin"?["open",[url]]:["xdg-open",[url]];
+        const opener=spawn(program,params,{stdio:"ignore",windowsHide:true,detached:true});
+        opener.on("error",()=>console.log("Prohlížeč otevřete ručně pomocí adresy "+url));
+        opener.unref();
+      }
+    } catch (e) { await close(); throw e; }
+  }
+} catch (e) {
+  console.error("RoadAtlas se nepodařilo spustit:", e instanceof Error?e.message:e);
+  process.exitCode = 1;
+} finally {if(!keepLock)await unlock()}

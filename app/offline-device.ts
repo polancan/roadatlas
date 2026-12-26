@@ -108,7 +108,7 @@ export async function syncDevice(onStatus:(s:string)=>void=()=>{},expected?:{wor
  for(const file of files){if(!refs.has(file.id))continue;onStatus("Nahrávám uložené účtenky…");
  const r=await fetch("/api/receipts/"+encodeURIComponent(file.id)+query(copy.workspace.id),{method:"PUT",body:file.blob,headers:{"Content-Type":"image/jpeg"},signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error("Účtenku se nepodařilo nahrát. Zůstává v telefonu.");uploaded.push(file.id)}
  let revision=cloud.revision;
- if(!eq(merged,cloud.state)){onStatus("Synchronizuji záznamy…");const res=await fetch("/api/state"+query(copy.workspace.id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({state:merged,revision}),signal:AbortSignal.timeout(18000)});
+ if(!eq(merged,cloud.state)){onStatus("Synchronizuji záznamy…");const res=await fetch("/api/state"+query(copy.workspace.id),{method:"PUT",headers:{"Content-Type":"application/json",...(cloud.identity.userId?{"X-RoadAtlas-Account":cloud.identity.userId}:{})},body:JSON.stringify({state:merged,revision}),signal:AbortSignal.timeout(18000)});
  if(res.status===409)throw Error("Prostor byl mezitím upraven. Zkuste synchronizovat znovu.");if(!res.ok)throw Error("Synchronizace se nezdařila. Vše zůstává v telefonu.");const j=await res.json() as {revision:number};if(!Number.isSafeInteger(j.revision))throw Error("Neplatná odpověď úložiště.");revision=j.revision;}
  // Clear attachments in a guarded transaction only when no newer edit arrived.
  let clean=false;

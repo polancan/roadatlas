@@ -11,7 +11,8 @@ const deps={
  "@/db":{getDb:()=>({select:()=>({from:()=>({where:async(scope)=>rows[scope]?[rows[scope]]:[]})})})},
  "@/db/schema":{travelState:{id:"scope"}},
  "drizzle-orm":{eq:(_column,scope)=>scope},
- "../../workspace-server":{reply,access:async req=>{
+ "../../backup-model":{parseBackup:JSON.parse},
+ "../../workspace-server":{reply,sameOrigin:()=>true,access:async req=>{
   const user=req.headers.get("x-test-user"),id=new URL(req.url).searchParams.get("workspace")||"mine";
   if(!user)return {error:reply({error:"Přihlaste se"},401)};
   if(id==="other"&&user!=="other")return {error:reply({error:"Zakázáno"},403)};

@@ -1,0 +1,10 @@
+{
+  "name": "roadatlas-local",
+  "version": "11.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.13.0"},
+  "scripts": {"start": "node local-server.mjs", "db:init": "node local-server.mjs --init-only"},
+  "dependencies": {"miniflare": "4.20260515.0"},
+  "overrides": {"miniflare": {"sharp": "0.35.4"}}
+}
