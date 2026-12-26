@@ -54,3 +54,13 @@ yarn-error.log*
 /local/data/
 /local/backups/
 /local/.runtime-*-ready
+# Never publish local databases, encryption keys, mail queues or snapshots.
+/data/
+/backups/
+/RoadAtlas_Local/
+/RoadAtlas_V*_Local/
+.mail-key
+.mail-restored
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
