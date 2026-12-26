@@ -49,3 +49,8 @@ yarn-error.log*
 
 # Generated standalone offline journal JavaScript
 /public/offline/
+
+/local/node_modules/
+/local/data/
+/local/backups/
+/local/.runtime-*-ready

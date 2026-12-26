@@ -18,6 +18,7 @@ try{
  await writeFile(resolve(data,"files","private","doc"),"modified current data");
  const previous=await restore(data,dest);
  assert.equal(await readFile(resolve(data,"files","private","doc"),"utf8"),"secret fixture");
+ assert.equal(await readFile(resolve(data,".mail-restored"),"utf8"),"1");
  assert.equal(await readFile(resolve(previous,"files","private","doc"),"utf8"),"modified current data");
  await writeFile(resolve(dest,"data","files","private","doc"),"tampered");
  await assert.rejects(restore(data,dest),/nesouhlasí/);

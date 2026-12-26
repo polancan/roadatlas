@@ -1,4 +1,4 @@
-# RoadAtlas – architektura a rozšiřitelnost (V14)
+# RoadAtlas – architektura a rozšiřitelnost (V17)
 
 ## Kompatibilita a hranice modulů
 
@@ -17,7 +17,7 @@ na ostatních záznamech. Konflikt vrací 409, nikoli tichý přepis.
   libovolného PDF/HTML. Koš a trvalé odstranění s mezistavem pro opakování.
 - API: společné access()/roles, same-origin a no-store; žádný veřejný přístup k
   GPS nebo přílohám. Hostovaný web používá stávající ověřování. Lokální build
-  zůstává jediný uživatel na loopback; není vhodný jako veřejný server.
+  podporuje více účtů od V16, stále na loopback; není vhodný jako veřejný server.
 
 ## Budoucí pravidla a jejich životní cyklus
 
@@ -113,3 +113,13 @@ zjednodušit před importem; staré záznamy se nemigrují ani nepřepisují.
 A single additive migration adds private, revision-checked profiles keyed by the trusted authenticated ID. Existing email invitations become bound to the stable ID once claimed, so identity is not inferred from user-entered contact email. The directory starts from an authorized workspace; only consenting bound members/owner can be selected. Home addresses and emergency data are excluded server-side. Participant contact cards are optional nested data in the original v1 trip format and are not an authorization source. Cross-workspace copy strips contact and account links.
 
 Local authentication runs exclusively in the distribution wrapper (`local/local-entry.js` + `local/local-auth.mjs`), not in the hosted Next/Vinext routes. It binds to loopback, strips forged identity headers, requires same-origin JSON mutations, PBKDF2-SHA256 salted passwords (600,000 iterations), hashed random tokens, expiring HttpOnly SameSite=Strict cookie sessions, and expiring one-time admin invitations. The legacy administrator ID and scope are preserved. The local auth tables are migrated additively; they stay empty on hosted Sites. Local backup is a whole-directory snapshot, so account hashes, tokens, profiles and contacts are sensitive. Offline browser data intentionally remain readable without Internet on a trusted device; explicit logout clears a clean copy and online journal access checks the identity. No promise of isolation against other people with OS/browser-profile access.
+
+
+## V17: lokální e-mailový subsystém
+
+Node SMTP runner je nezávislý na webovém Workeru, výletových datech a
+poskytovateli SMTP. Zpracovává deduplikovanou frontu v SQLite, zatímco
+loopback Worker pouze validuje oprávnění a ukládá události/nastavení.
+Klíč šifrování je součástí privátního datového adresáře. Hosted build
+neimportuje SMTP knihovnu ani lokální autentizátor. Lokální migrace jsou
+oddělené od Drizzle schématu hosted Site. Viz [SMTP dokumentace](smtp.md).

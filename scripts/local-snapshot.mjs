@@ -60,6 +60,7 @@ export async function restore(dataDir,snapshot){
   const files=await validateSnapshot(source);
   await copyTree(resolve(source,"data"),tmp,files);
   assertSame(files,await scan(tmp));
+  await writeFile(resolve(tmp,".mail-restored"),"1",{mode:0o600});
   await rename(data,old);
   try{await rename(tmp,data)}catch(e){await rename(old,data);throw e}
   return old; // Never remove the previous data automatically.

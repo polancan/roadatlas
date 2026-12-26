@@ -2,7 +2,7 @@
 chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
-title RoadAtlas V16 - lokalni aplikace
+title RoadAtlas V17 - lokalni aplikace
 where node.exe >nul 2>nul
 if errorlevel 1 (
   echo Chybi Node.js. Nainstalujte Node.js 24 LTS x64 z https://nodejs.org/
@@ -23,7 +23,7 @@ if errorlevel 1 (
   exit /b 1
 )
 if not exist "node_modules\miniflare\package.json" goto INSTALL
-if not exist ".runtime-v11-ready" goto INSTALL
+if not exist ".runtime-v17-ready" goto INSTALL
 goto RUN
 
 :INSTALL
@@ -34,7 +34,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo OK>.runtime-v11-ready
+echo OK>.runtime-v17-ready
 
 :RUN
 echo Spoustim RoadAtlas. Data budou v adresari data.

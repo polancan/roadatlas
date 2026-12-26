@@ -1,4 +1,6 @@
 // Local distribution only. Never deploy this wrapper to the public Internet.
+import {handleMail} from "./mail-worker.mjs";
+import {mailPage} from "./mail-page.mjs";
 import roadatlas from "./index.js";
 import {localUser,handleLocalAuth,localLoginPage} from "./local-auth.mjs";
 const localHost=/^(127\.0\.0\.1|localhost)(:\d{1,5})?$/i;
@@ -7,6 +9,8 @@ export default {async fetch(request,env,ctx){
  const url=new URL(request.url),host=request.headers.get("host"),origin=request.headers.get("origin"),api=url.pathname.startsWith("/api/");
  if(!localHost.test(url.host)||(host&&!localHost.test(host))||origin&&origin!==url.origin||api&&["cross-site","same-site"].includes(request.headers.get("sec-fetch-site")))return blocked();
  const user=await localUser(request,env);
+ if(url.pathname.startsWith("/api/local-mail/"))return handleMail(request,env,user);
+ if(url.pathname==="/local-mail")return user?mailPage():new Response(null,{status:303,headers:{Location:"/local-account","Cache-Control":"no-store"}});
  if(url.pathname==="/local-account")return localLoginPage();
  if(url.pathname.startsWith("/api/local-auth/"))return handleLocalAuth(request,env,user);
  if(!user){

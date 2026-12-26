@@ -2,6 +2,38 @@
 
 Česká webová aplikace pro plánování roadtripů a vedení soukromé historie cest. Veřejný repozitář obsahuje pouze zdrojový kód. Při prvním spuštění je atlas prázdný; žádné výlety, fotografie ani rezervace nejsou součástí repozitáře.
 
+## Nejnovější verze: V17 Local – SMTP a notifikace
+
+- Univerzální SMTP s povinným TLS, zkušební zpráva, fronta a historie,
+  volitelný předmět/úvod/podpis, opakování při dočasné chybě.
+- Pozvánky k registraci s jednorázovým kódem, potvrzení registrace a e-mailová
+  obnova hesla běžného účtu; správce zůstává místním rezervovaným účtem.
+- Dobrovolné připomínky odjezdu, rezervovaného ubytování a konce platnosti známky.
+  Respektují uživatele, členství a skutečný stav; neposílají se hostovanou Site.
+- [Návod pro Gmail, SMTP2GO, Brevo, zabezpečení a testy](docs/smtp.md)
+- [Lokální instalace a aktualizace](local/README.md)
+- [Architektura modulů](docs/architecture.md)
+
+V17 je lokální rozšíření; dosavadní hostovaná V16 funkcionalita zůstává beze změny.
+Skutečný poštovní účet není součástí repozitáře. Aktualizaci dělejte vždy po
+zastavení serveru a záloze celé složky data.
+
+### Doporučené spuštění z veřejného zdrojového kódu
+
+```sh
+npm ci
+npm run build
+node scripts/package-local.mjs ../RoadAtlas_Local
+cd ../RoadAtlas_Local
+npm ci
+npm start
+```
+
+Aplikace sama založí/migruje prázdnou SQLite databázi, ve Windows alternativně
+spusťte START_RoadAtlas.cmd. Při prvním spuštění nastavte heslo účtu spravce.
+Test: node verify-local.mjs; SMTP: node mail-test.mjs (OpenSSL v PATH).
+SMTP je standardně vypnuté. Server je dostupný jen z tohoto počítače.
+
 ## Funkce
 
 - Plánování výletů, zastávek a denních itinerářů, úprava pořadí a mazání zastávek.
@@ -23,13 +55,13 @@
 - Offline HTML s plánem a deníkem, nákresem bez mapového podkladu, ubytováním a rozpočtem; nové offline body se importují z JSON. Tiskový výstup lze uložit do PDF.
 - Statistiky výletů, kilometrů, noclehů, zemí, paliva a skutečných výdajů.
 
-**Omezení:** automatické přeposílání rezervací z e-mailové schránky, přímá synchronizace Booking.com, automatické kurzy a offline silniční navigace ještě nejsou implementovány. Kontrola: `node scripts/roadatlas-test.mjs`.
+**Omezení v historické V4:** automatické přeposílání rezervací z e-mailové schránky, přímá synchronizace Booking.com, automatické kurzy a offline silniční navigace ještě nejsou implementovány. Kontrola: `node scripts/roadatlas-test.mjs`.
 
 ## Technologie
 
 React, TypeScript, Vinext/Vite, Cloudflare Workers, Drizzle ORM a D1 (SQLite); R2 pro soubory fotografií. Leaflet, OpenStreetMap/Nominatim, OSRM a exifr. Externí mapové a směrovací služby vyžadují internet a jejich dostupnost a limity jsou mimo kontrolu aplikace.
 
-## Lokální spuštění
+## Historický vývojový postup (starší Worker preview)
 
 Požadavky: Node.js 22.13+ (doporučeno aktuální LTS), npm, Git. Aplikace běží jako lokální Worker s emulací D1 a R2.
 

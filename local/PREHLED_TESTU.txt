@@ -1,3 +1,12 @@
+V17 – doplňující regresní testy:
+- Build Vite/Vinext: OK.
+- Syntetický SMTP TLS server: testovací zpráva, pozvánka, potvrzení registrace,
+  jednorázová obnova hesla, zneplatnění relace, ověřování certifikátu, role.
+- D1 fronta: šifrování, validace, opt-in, izolace, deduplikace, retry,
+  stav nejistého doručení a odstranění textu po přijetí SMTP.
+- Reálný Gmail nebo jiný externí účet nebyl použit. Ověřit tlačítkem Test.
+- V17 je lokální modul; hosted V16 nadále bez SMTP.
+
 ROADATLAS V13 – PŘEHLED KONTROLY (25. 12. 2026)
 
 OVĚŘENO AUTOMATICKY

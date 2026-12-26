@@ -1,3 +1,23 @@
+ROADATLAS V17 LOCAL – SMTP A NOTIFIKACE
+=======================================
+- Po prvním spuštění a přihlášení: Můj účet → Nastavení e-mailů a notifikací.
+- Gmail: smtp.gmail.com, port 587, STARTTLS, e-mail účtu + heslo aplikace (2FA).
+- Zapněte a uložte SMTP, zařaďte test, obnovte historii a ověřte doručení.
+- Pozvánky a potvrzení registrace, obnovovací kódy běžných účtů a dobrovolné
+  připomínky odjezdu, ubytování a známek. Vše běží pouze na místním serveru.
+- V17 migrace navazuje na V16. Zastavte V16, zazálohujte celou složku data,
+  rozbalte V17 do samostatné složky a přeneste zastavenou složku data.
+  Hesla správce a uživatelů se zachovají. Nová čistá instalace nemá heslo.
+- Složka data obsahuje i privátní .mail-key. Společně s DB umožňuje dešifrovat
+  SMTP heslo a čekající zprávy, proto chraňte celou zálohu. GitHub obsahuje
+  pouze zdrojové kódy. Po obnově nástrojem RESTORE se SMTP bezpečně pozastaví.
+- Při výpadku Internetu se fronta opakuje; server musí být spuštěn. Při stavu
+  "Nejisté" zkontrolujte příjemce před opakováním. SMTP přijetí ≠ doručení.
+- Testy: TEST_RoadAtlas.cmd; volitelně node mail-test.mjs (OpenSSL v PATH).
+- Úplný návod: source/docs/smtp.md.
+- Zatím chybí automatické storno, změny itineráře a e-mailové vyúčtování.
+- Lokální server je stále loopback (jen tento počítač), nevystavujte veřejně.
+
 ROADATLAS V15 – LOKÁLNÍ TESTOVACÍ VYDÁNÍ
 =========================================
 Datum: 25. 12. 2026

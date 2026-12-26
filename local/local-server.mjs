@@ -1,10 +1,12 @@
 import { Miniflare, Log, LogLevel } from "miniflare";
 import {acquireDataLock} from "./local-lock.mjs";
-import { mkdir, readdir, readFile, realpath } from "node:fs/promises";
-import { createHash } from "node:crypto";
+import { mkdir, readdir, readFile, realpath, writeFile, chmod, unlink } from "node:fs/promises";
+import { createHash, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import {recoverQueue,startMailRunner} from "./mail-runner.mjs";
+import {loadSettings,seal} from "./mail-core.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -23,6 +25,7 @@ await mkdir(dataDir, {recursive:true});
 dataDir=await realpath(dataDir);
 let unlock=async()=>{};
 let keepLock=false;
+let mailKey;
 
 const serverDir=resolve(root,"dist/server");
 async function moduleFiles(dir){
@@ -74,21 +77,30 @@ async function initialize() {
     }
     const schema = await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('travel_state','travel_photos','road_atlas_members','road_atlas_workspaces','road_atlas_live_sessions','road_atlas_planning_records','road_atlas_documents','road_atlas_account_profiles','road_atlas_local_accounts','road_atlas_local_sessions','road_atlas_local_invitations','road_atlas_local_auth_attempts')").all();
     if (schema.results.length!==12) throw Error("Neúplná databáze; obnovení zálohy nebo kontrola migrací je nutná.");
+    const mailTables=await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('roadatlas_mail_settings','roadatlas_mail_preferences','roadatlas_mail_queue','roadatlas_mail_resets')").first();
+    if(mailTables.n!==4)throw Error("Chybí migrace e-mailového modulu.");
     console.log("Databáze SQLite připravena: "+resolve(dataDir, "db"));
   } finally { await local.dispose(); }
 }
 
 try {
   unlock=await acquireDataLock(dataDir);
+  const keyPath=resolve(dataDir,".mail-key");
+  try{mailKey=(await readFile(keyPath,"utf8")).trim()}catch(e){if(e.code!=="ENOENT")throw e;mailKey=randomBytes(32).toString("hex");await writeFile(keyPath,mailKey,{mode:0o600,flag:"wx"})}
+  if(!/^[a-f0-9]{64}$/.test(mailKey))throw Error("Neplatný lokální klíč e-mailového modulu.");
+  if(process.platform!=="win32")await chmod(keyPath,0o600);
+  baseOptions.bindings.ROADATLAS_MAIL_KEY=mailKey;
   await initialize();
   if (!initOnly) {
     const priorSignals=new Map(["SIGINT","SIGTERM"].map(signal=>[signal,new Set(process.listeners(signal))]));
     const mf = new Miniflare({...baseOptions,port});
     let closing = false;
+    let stopMail=async()=>{};
     const close = async () => {
       if (closing) return;
       closing = true;
       console.log("\nUkončuji RoadAtlas; ukládám lokální data…");
+      await stopMail();
       await mf.dispose();
       await unlock();
     };
@@ -105,7 +117,12 @@ try {
         for(const listener of process.listeners(signal))if(!prior.has(listener))process.removeListener(signal,listener);
         process.on(signal,()=>{void close().then(()=>process.exit(0),()=>process.exit(1));});
       }
-      console.log("\nRoadAtlas V16 LOCAL je spuštěn.\n"+url+"\nOtevřete tuto adresu v prohlížeči. Ukončení: Ctrl+C.\nFotografie a databáze: "+dataDir);
+      const mailDb=await mf.getD1Database("DB");
+      await recoverQueue(mailDb);
+      // A restored snapshot may contain old invitations or messages. Pause until administrator enables SMTP again.
+      try{await readFile(resolve(dataDir,".mail-restored"));const c=await loadSettings(mailDb,mailKey);await mailDb.prepare("INSERT INTO roadatlas_mail_settings(id,payload) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").bind(await seal({...c,enabled:false},mailKey)).run();await mailDb.prepare("UPDATE roadatlas_mail_queue SET status='cancelled',payload='',error='Obnoveno ze zálohy' WHERE status IN ('queued','failed','uncertain')").run();await mailDb.prepare("DELETE FROM roadatlas_mail_resets").run();await unlink(resolve(dataDir,".mail-restored"))}catch(e){if(e.code!=="ENOENT")throw e}
+      stopMail=startMailRunner(mailDb,mailKey);
+      console.log("\nRoadAtlas V17 LOCAL je spuštěn.\n"+url+"\nOtevřete tuto adresu v prohlížeči. Ukončení: Ctrl+C.\nFotografie a databáze: "+dataDir);
       keepLock=true;
       if (openBrowser) {
         const [program,params] = process.platform==="win32"?["cmd.exe",["/d","/c","start","",url]]:process.platform==="darwin"?["open",[url]]:["xdg-open",[url]];
