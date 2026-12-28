@@ -98,3 +98,41 @@ cookie (OpenSSL v PATH). Fyzická síť a iOS/Android vyžadují ruční ověře
 testovací listener je na loopback, výběr privátních adaptérů a povolení
 podsítě jsou pokryty oddělenými testy. `node verify-local.mjs` ověřuje
 výchozí režim; `node mail-test.mjs` SMTP.
+
+
+## 5. Mapa OpenStreetMap hlásí 403
+
+V původní V19 LAN proxy nastavovala všechny odpovědi na
+`Referrer-Policy: no-referrer`. Pro mapové dlaždice však [OSM Tile Usage
+Policy](https://operations.osmfoundation.org/policies/tiles/) požaduje
+pravdivý Referer z prohlížeče. V19.1 nastavuje na hlavní HTML stránce
+`strict-origin-when-cross-origin`, takže při načítání mapových dlaždic
+z HTTPS třetí strany je předáván skutečný origin RoadAtlasu (schéma,
+host, port), nikoli URL konkrétního výletu či její parametry.
+Přihlášení, API, fotografie, dokumenty a další odpovědi nadále používají
+`no-referrer`. Nezměnily se bezpečnostní kontroly Host/Origin,
+autentizace, oprávnění ani podmínky LAN přístupu. Nepoužíváme podvržený
+Referer, strojové stahování ani proxy OSM dlaždic.
+
+**Rychlá oprava V19:** zastavte aplikaci, nahraďte jen soubor
+`lan-proxy.mjs` v kořeni nainstalovaného RoadAtlasu opravenou verzí
+z `local/lan-proxy.mjs`, spusťte `START_RoadAtlas_LAN.cmd` a jednou
+obnovte běžným způsobem stránku na počítači/telefonu. Databáze a ostatní
+nastavení se nemění. Podrobnější alternativa: nová celá distribuce
+V19.1 s přenesením zastavené složky data podle bodu 1.
+
+Pokud blokace pokračuje, ověřte v panelu Network prohlížeče požadavek
+na `https://tile.openstreetmap.org/{z}/{x}/{y}.png`: zda odesílá
+`Referer` s originem RoadAtlasu, a zda hlavička hlavního HTML obsahuje
+opravenou politiku. Některé doplňky ochrany soukromí mohou Referer
+potlačit. OSM může mít i samostatnou blokaci nebo omezení dostupnosti;
+respektujte jejich podmínky a neopakujte hromadně požadavky.
+Přepínačem vrstev na mapě lze dočasně skrýt dlaždice a použít vestavěný
+orientační podklad Natural Earth, včetně zastávek a již vypočtené trasy.
+Nejedná se o detailní offline mapu silnic.
+
+Regresní test `node lan-test.mjs` kontroluje skutečné odpovědi
+lokálního serveru na HTTP i HTTPS, mapový dokument, přihlášení,
+API, stahování fotografie, bezpečnost a nezměněné ukládání dat.
+Externí OSM služba ani konkrétní blokovaná klientská IP nebyla
+v testovacím prostředí znovu kontaktována.

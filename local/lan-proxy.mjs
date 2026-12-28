@@ -29,7 +29,13 @@ export function createLanServer({origin,backendPort,proxyToken,authorizePeer,tls
   let received=0,stopped=false;
   const up=http.request({hostname:"127.0.0.1",port:backendPort,method:req.method,path,headers},upstream=>{
    if(stopped){upstream.destroy();return}
-   const h=headersWithoutHop(upstream.headers);h["x-content-type-options"]="nosniff";h["referrer-policy"]="no-referrer";
+   const h=headersWithoutHop(upstream.headers);h["x-content-type-options"]="nosniff";
+   // OSM requires browsers to send an accurate Referer for interactive map tiles.
+   // Only the atlas document needs it. External HTTPS requests receive the
+   // site's origin, never the trip path/query; login, private files and APIs
+   // keep no-referrer. Do not spoof identity or proxy/cache OSM tiles.
+   const atlasDocument=(req.method==="GET"||req.method==="HEAD")&&(path==="/"||path.startsWith("/?"))&&upstream.statusCode===200&&/^text\/html(?:;|$)/i.test(String(h["content-type"]||""));
+   h["referrer-policy"]=atlasDocument?"strict-origin-when-cross-origin":"no-referrer";
    res.writeHead(upstream.statusCode||502,h);
    upstream.on("error",()=>res.destroy());upstream.pipe(res);
   });

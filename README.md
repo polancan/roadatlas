@@ -2,7 +2,16 @@
 
 Česká webová aplikace pro plánování roadtripů a vedení soukromé historie cest. Veřejný repozitář obsahuje pouze zdrojový kód. Při prvním spuštění je atlas prázdný; žádné výlety, fotografie ani rezervace nejsou součástí repozitáře.
 
-## Nejnovější verze: V19 Local – přístup z telefonu a domácí sítě
+## Nejnovější verze: V19.1 Local – oprava mapy v LAN
+
+- Opravuje chybné `Referrer-Policy: no-referrer` na hlavní mapové stránce
+  v LAN proxy. Interaktivní mapy OpenStreetMap získají skutečný origin
+  aplikace; soukromé cesty/parametry se do externího Referer nepřenášejí.
+- Stačí zastavit V19 a nahradit `lan-proxy.mjs` opraveným souborem
+  z `local/lan-proxy.mjs`. DB, účty, soubory a webový build zůstávají stejné.
+- [Diagnostika mapy 403](docs/lan.md#5-mapa-openstreetmap-hlásí-403).
+
+### V19 Local – přístup z telefonu a domácí sítě
 
 - Výchozí režim zůstává pouze na localhostu. Nový výslovný LAN režim
   na jedné privátní IPv4 dovolí přihlášení z telefonu / počítače ve stejné podsíti.

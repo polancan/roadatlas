@@ -1,3 +1,9 @@
+V19.1 – mapové dlaždice v LAN
+- Skutečný HTTP a HTTPS test hlavičky hlavního HTML: strict-origin-when-cross-origin.
+- Login, API a soukromé soubory: no-referrer; role a upload JPEG beze změny.
+- Dobře fungující OSM službu ani blokovanou IP nelze ověřit v izolované QA.
+  Po aktualizaci ověřte na svém PC/telefonu. Nezatěžujeme OSM automatickými testy.
+
 V19 – lokální síť
 - Ověření výběru privátní IP a podsítě; odmítnutí wildcard, veřejných adres.
 - Skutečné HTTP/TLS spojení s loopback testovacím gateway: dvě relace, upload

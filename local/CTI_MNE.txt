@@ -1,3 +1,14 @@
+ROADATLAS V19.1 LOCAL – OPRAVA MAPY OSM 403
+=========================================
+- Oprava LAN proxy: mapa znovu dovoluje pravdivý Referer podle pravidel OSM.
+- V existující V19 stačí zastavit server, nahradit pouze lan-proxy.mjs
+  ze stejnojmenného souboru v tomto balíčku a znovu spustit LAN režim.
+- Potom v telefonu/PC jednou normálně obnovte stránku.
+- Všechna stávající data, přihlášení, fotografie i SMTP zůstávají beze změny.
+- Pokud 403 pokračuje, zkontrolujte skutečný Referer v Network panelu.
+  Dočasně lze skrýt dlaždice přepínačem vrstev (Natural Earth a trasa).
+- Návod: source/docs/lan.md (bod 5).
+
 ROADATLAS V19 LOCAL – PŘÍSTUP Z TELEFONU PO LAN
 =============================================
 - Zastavte V18 (Ctrl+C), zazálohujte celou složku data, rozbalte V19

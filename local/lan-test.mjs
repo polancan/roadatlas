@@ -69,7 +69,7 @@ try{
  assert.equal((await fetch(backend+"/api/local-auth/status")).status,403);
  assert.equal((await networkFetch("/api/state")).status,401);
  assert.equal((await fetch(origin+"/",{redirect:"manual"})).status,303);
- assert.match(await (await networkFetch("/local-account")).text(),/Dočasný LAN režim HTTP/);
+ const loginPage=await networkFetch("/local-account");assert.match(await loginPage.text(),/Dočasný LAN režim HTTP/);assert.equal(loginPage.headers.get("referrer-policy"),"no-referrer");
  assert.equal((await networkFetch("/api/local-auth/setup",json({password},origin))).status,403);
  assert.equal(await new Promise((resolve,reject)=>{const r=http.request(origin+"/api/local-auth/status",{headers:{Host:"evil.invalid"}},res=>{res.resume();resolve(res.statusCode)});r.on("error",reject);r.end()}),403);
  assert.equal((await networkFetch("/api/local-auth/status",{headers:{Origin:"https://evil.invalid"}})).status,403);
@@ -80,6 +80,9 @@ try{
  assert.equal(data.identity.email,"local-owner@roadatlas.invalid");assert.equal(data.revision,0);
  assert.equal((await networkFetch("/api/state",{headers:{Cookie:first,"X-RoadAtlas-Account":"another-account"}})).status,409);
  const page=await networkFetch("/",{headers:{Cookie:first}});assert.equal(page.status,200);assert.match(await page.text(),/RoadAtlas/i);
+ assert.equal(page.headers.get("referrer-policy"),"strict-origin-when-cross-origin");
+ assert.equal((await networkFetch("/?map=qa",{headers:{Cookie:first}})).headers.get("referrer-policy"),"strict-origin-when-cross-origin");
+ assert.equal((await networkFetch("/api/state",{headers:{Cookie:first}})).headers.get("referrer-policy"),"no-referrer");
  const vendor=await networkFetch("/vendor/exifr.js",{headers:{Cookie:first}});assert.equal(vendor.status,200);assert.ok((await vendor.arrayBuffer()).byteLength>1000);
 
  const trip={id:"lan-qa-trip",name:"LAN QA",start:"2027-01-01",end:"2027-01-02",status:"planned",description:"",stops:[],costs:[],consumption:7,fuelPrice:36,manualKm:0,checklist:[],notes:""};
@@ -92,7 +95,7 @@ try{
  const upload=await networkFetch("/api/photos",{method:"POST",headers:{Cookie:second,Origin:origin},body:form});assert.equal(upload.status,201,await upload.clone().text());
  const photo=(await upload.json()).photo;assert.equal(photo.lat,49.51);
  const list=await networkFetch("/api/photos",{headers:{Cookie:first}});assert.equal(list.status,200);assert.equal((await list.json()).photos[0].id,photo.id);
- const originalPhoto=await networkFetch("/api/photos/"+photo.id+"?download=1",{headers:{Cookie:first}});assert.equal(originalPhoto.status,200);assert.deepEqual(Buffer.from(await originalPhoto.arrayBuffer()),jpeg);
+ const originalPhoto=await networkFetch("/api/photos/"+photo.id+"?download=1",{headers:{Cookie:first}});assert.equal(originalPhoto.status,200);assert.equal(originalPhoto.headers.get("referrer-policy"),"no-referrer");assert.deepEqual(Buffer.from(await originalPhoto.arrayBuffer()),jpeg);
  assert.equal((await networkFetch("/api/photos/"+photo.id)).status,401);
  assert.equal((await networkFetch("/api/photos/"+photo.id,{method:"DELETE",headers:{Cookie:first,Origin:"http://evil.invalid"}})).status,403);
  const oversized=await new Promise((resolve,reject)=>{const u=new URL(origin);const req=http.request(u,{method:"POST",headers:{"Content-Length":MAX_INGRESS_BYTES+1,Cookie:first}},r=>{r.resume();resolve(r.statusCode)});req.on("error",reject);req.end()});assert.equal(oversized,413);
@@ -100,7 +103,7 @@ try{
  assert.equal((await networkFetch("/api/state",{headers:{Cookie:second}})).status,401);
  assert.equal((await networkFetch("/api/state",{headers:{Cookie:first}})).status,200);
  await halt();
- console.log("OK — two independent sessions, actual JPEG multipart upload, GPS metadata, original byte equality, same DB, unauthorized access, spoofing, origin/size checks.");
+ console.log("OK — two independent sessions, actual JPEG multipart upload, GPS metadata, original byte equality, same DB, unauthorized access, spoofing, origin/size checks, map document Referrer-Policy and private downloads.");
 
  const certPath=resolve(dir,"test.crt"),keyPath=resolve(dir,"test.key");
  const gen=spawnSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-keyout",keyPath,"-out",certPath,"-days","2","-subj","/CN=RoadAtlas test","-addext","subjectAltName=IP:127.0.0.1"],{stdio:"ignore",windowsHide:true});
@@ -111,11 +114,11 @@ try{
   await launch(tls);
   assert.doesNotMatch(await (await networkFetch("/local-account")).text(),/Dočasný LAN režim HTTP/);
   const signIn=await networkFetch("/api/local-auth/login",json({email:"spravce",password},origin));assert.equal(signIn.status,200,await signIn.clone().text());assert.match(signIn.headers.get("set-cookie"),/HttpOnly; SameSite=Strict.*; Secure/);
-  const session=cookie(signIn);const p=await networkFetch("/api/photos/"+photo.id+"?download=1",{headers:{Cookie:session}});assert.equal(p.status,200);assert.deepEqual(Buffer.from(await p.arrayBuffer()),jpeg);
+  const session=cookie(signIn);const httpsPage=await networkFetch("/",{headers:{Cookie:session}});assert.equal(httpsPage.status,200);assert.equal(httpsPage.headers.get("referrer-policy"),"strict-origin-when-cross-origin");assert.equal((await networkFetch("/api/state",{headers:{Cookie:session}})).headers.get("referrer-policy"),"no-referrer");const p=await networkFetch("/api/photos/"+photo.id+"?download=1",{headers:{Cookie:session}});assert.equal(p.status,200);assert.deepEqual(Buffer.from(await p.arrayBuffer()),jpeg);
   const tlsForm=new FormData();tlsForm.append("file",new Blob([jpeg],{type:"image/jpeg"}),"phone-tls-qa.jpg");tlsForm.append("tripId",trip.id);
   const secureUpload=await networkFetch("/api/photos",{method:"POST",headers:{Cookie:session,Origin:origin},body:tlsForm});assert.equal(secureUpload.status,201,await secureUpload.clone().text());
 
   const logout=await networkFetch("/api/local-auth/logout",json({},origin,session));assert.equal(logout.status,200);assert.match(logout.headers.get("set-cookie"),/Max-Age=0; Secure/);
-  await halt();console.log("OK — verified TLS certificate + IP SAN, Secure session and logout cookie, persisted photo over HTTPS.");
+  await halt();console.log("OK — verified TLS certificate + IP SAN, Secure session and logout cookie, persisted photo over HTTPS, map Referrer-Policy.");
  }
 }finally{await halt();await rm(dir,{recursive:true,force:true})}
