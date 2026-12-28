@@ -17,7 +17,7 @@ na ostatních záznamech. Konflikt vrací 409, nikoli tichý přepis.
   libovolného PDF/HTML. Koš a trvalé odstranění s mezistavem pro opakování.
 - API: společné access()/roles, same-origin a no-store; žádný veřejný přístup k
   GPS nebo přílohám. Hostovaný web používá stávající ověřování. Lokální build
-  podporuje více účtů od V16, stále na loopback; není vhodný jako veřejný server.
+  podporuje více účtů od V16, výchozí režim na loopback; V19 přidává výslovný LAN gateway, není vhodný jako veřejný server.
 
 ## Budoucí pravidla a jejich životní cyklus
 
@@ -123,3 +123,16 @@ loopback Worker pouze validuje oprávnění a ukládá události/nastavení.
 Klíč šifrování je součástí privátního datového adresáře. Hosted build
 neimportuje SMTP knihovnu ani lokální autentizátor. Lokální migrace jsou
 oddělené od Drizzle schématu hosted Site. Viz [SMTP dokumentace](smtp.md).
+
+## V19: lokální síť (pouze lokální distribuce)
+`local/lan-config.mjs` volí jednu konkrétní privátní IPv4 a její masku z OS;
+`local/lan-proxy.mjs` je opt-in streaming HTTP(S) gateway na tomto rozhraní.
+Přijímá jen klienty s privátní IP ve stejné podsíti a přesnou autoritu/Origin.
+Loopback Worker poslouchá na ephemerálním portu a gateway mu předává náhodný
+jednorázový procesní token (neodesílá se klientovi). Worker rekonstruuje
+kanonickou externí URL až po ověření tokenu, zachovává SameSite/CSRF i role;
+cookie je při HTTPS Secure. Identita z klientských hlaviček se nepřijímá.
+První nastavení správce je možné pouze v původním výchozím režimu.
+Žádná změna DB/migrací ani hostovaného webu; certifikáty jsou mimo zdrojové
+kódy. Skutečný klientský IP/subnet je ověřen na TCP spojení, nikdy podle
+forwarded hlavičky. [Návod k LAN](lan.md).

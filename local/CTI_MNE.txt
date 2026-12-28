@@ -1,3 +1,26 @@
+ROADATLAS V19 LOCAL – PŘÍSTUP Z TELEFONU PO LAN
+=============================================
+- Zastavte V18 (Ctrl+C), zazálohujte celou složku data, rozbalte V19
+  do nové složky a přeneste původní data. DB i hesla zůstávají kompatibilní.
+- Normální START_RoadAtlas.cmd zůstává pouze localhost.
+- Pokud nemáte dosud správce, nejprve ho vytvořte normálním startem.
+- Zastavte normální server a spusťte START_RoadAtlas_LAN.cmd. Potvrďte A
+  pouze v důvěryhodné domácí síti. V konzoli bude např. http://192.168.1.50:8787/.
+- Telefon připojte ke stejné Wi-Fi / stejné IPv4 podsíti a otevřete tuto adresu.
+  Přihlaste se, vyberte výlet → Fotografie → Vybrat fotografie.
+  Originál se ukládá do stejných data/files, metadata do SQLite. GPS pouze
+  pokud se v originálu skutečně nachází. Limit 20 MB na fotografii.
+- Více adaptérů: node local-server.mjs --list-lan
+  START_RoadAtlas_LAN.cmd --bind 192.168.1.50 (nahraďte skutečnou IP)
+- Windows Firewall: povolte TCP 8787 pouze pro Private / LocalSubnet a
+  konkrétní lokální IP; NEVYPÍNEJTE firewall ani nepřesměrovávejte port routeru.
+- HTTP nešifruje heslo, relaci ani fotografie. Dlouhodobě používejte HTTPS
+  s certifikátem platným pro LAN IP a důvěryhodným v telefonu.
+- HTTPS: START_RoadAtlas.cmd --lan --bind IP --tls-cert "C:\cert\server.pem" --tls-key "C:\cert\server-key.pem"
+  Certifikát ani privátní klíč nejsou v ZIPu. V18 hosted Site se nemění.
+- Návod včetně firewallu a řešení potíží: source/docs/lan.md.
+- Test: node lan-test.mjs (TLS část vyžaduje openssl v PATH).
+
 ROADATLAS V18 LOCAL – VYÚČTOVÁNÍ
 ================================
 - Rozpočet cest → Náklady z rezervací a trasy / Vyúčtování výletu.

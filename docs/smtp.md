@@ -96,7 +96,7 @@ Dokumentace poskytovatelů:
   chybná autentizace se neopakují automaticky. Historie se uchovává 90 dní
   od expirace; úspěšně odeslaný obsah se odstraní. Přerušené odeslání je
   nejisté: SMTP není transakčně idempotentní. Ruční retry může vytvořit duplikát.
-- Loopback server nadále poslouchá jen 127.0.0.1. Kódy fungují bez veřejné URL;
+- Výchozí server poslouchá jen 127.0.0.1; V19 nabízí výslovný [LAN režim](lan.md). Kódy fungují bez veřejné URL;
   tvůrce účtu musí příjemci umožnit přístup k místní instalaci. Nevystavujte
   tento runtime do veřejného Internetu ani LAN pouhou změnou bind adresy.
   Síťová víceuživatelská instalace bude vyžadovat zvláštní autentizované

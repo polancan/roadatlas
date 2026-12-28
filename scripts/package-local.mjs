@@ -5,7 +5,7 @@ import {fileURLToPath} from "node:url";
 const root=resolve(dirname(fileURLToPath(import.meta.url)),".."),dest=resolve(process.argv[2]||"RoadAtlas_Local");
 try{await stat(dest);throw Error("Cílová složka již existuje; použijte novou cestu.")}catch(e){if(e.code!=="ENOENT")throw e}
 await stat(resolve(root,"dist/server/index.js"));await mkdir(dest,{recursive:true});
-for(const f of ["local-server.mjs","mail-core.mjs","mail-runner.mjs","mail-test.mjs","local-lock.mjs","local-snapshot.mjs","verify-local.mjs","package.json","package-lock.json","START_RoadAtlas.cmd","BACKUP_RoadAtlas.cmd","RESTORE_RoadAtlas.cmd","TEST_RoadAtlas.cmd","start.sh","CTI_MNE.txt","PREHLED_TESTU.txt"]){await cp(resolve(root,"local",f),resolve(dest,f))}
+for(const f of ["local-server.mjs","lan-config.mjs","lan-proxy.mjs","lan-test.mjs","mail-core.mjs","mail-runner.mjs","mail-test.mjs","local-lock.mjs","local-snapshot.mjs","verify-local.mjs","package.json","package-lock.json","START_RoadAtlas.cmd","START_RoadAtlas_LAN.cmd","BACKUP_RoadAtlas.cmd","RESTORE_RoadAtlas.cmd","TEST_RoadAtlas.cmd","start.sh","CTI_MNE.txt","PREHLED_TESTU.txt"]){await cp(resolve(root,"local",f),resolve(dest,f))}
 for(const d of ["client","server"])await cp(resolve(root,"dist",d),resolve(dest,"dist",d),{recursive:true});
 for(const f of ["local-entry.js","local-auth.mjs","mail-core.mjs","mail-worker.mjs","mail-page.mjs"])await cp(resolve(root,"local",f),resolve(dest,"dist/server",f));
 await mkdir(resolve(dest,"migrations"));

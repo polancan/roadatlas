@@ -1,3 +1,15 @@
+V19 – lokální síť
+- Ověření výběru privátní IP a podsítě; odmítnutí wildcard, veřejných adres.
+- Skutečné HTTP/TLS spojení s loopback testovacím gateway: dvě relace, upload
+  JPEG s GPS, shoda stažených bajtů, trvalé uložení po restartu, kontrola
+  Host/Origin, podvržených hlaviček, nepřihlášeného uživatele a velikosti.
+- HTTPS: ověřený syntetický certifikát (IP SAN), Secure cookie a odhlášení.
+- Produkční konfigurace nedovoluje loopback pro LAN. Testovací prostředí
+  neumožňuje fyzické LAN rozhraní / telefon, proto je nutné praktické ověření
+  na cílovém počítači, Windows Firewall a iOS/Android.
+- Test: node lan-test.mjs; TLS část vyžaduje openssl v PATH.
+- V19 obsahuje beze změny webový build V18 (včetně vyúčtování), bez migrace.
+
 V18 – doplňující regresní testy
 - Výpočet na haléře ve čtyřech kategoriích, více vozidel a účastníků.
 - Rezervace, kurz, potvrzená platba, storno, propojení bez dvojího účtování.

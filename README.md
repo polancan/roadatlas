@@ -2,7 +2,18 @@
 
 Česká webová aplikace pro plánování roadtripů a vedení soukromé historie cest. Veřejný repozitář obsahuje pouze zdrojový kód. Při prvním spuštění je atlas prázdný; žádné výlety, fotografie ani rezervace nejsou součástí repozitáře.
 
-## Nejnovější verze: V18 – vyúčtování výletu
+## Nejnovější verze: V19 Local – přístup z telefonu a domácí sítě
+
+- Výchozí režim zůstává pouze na localhostu. Nový výslovný LAN režim
+  na jedné privátní IPv4 dovolí přihlášení z telefonu / počítače ve stejné podsíti.
+- Stejná databáze, fotogalerie, EXIF a původní soubory, účty a role.
+- Podpora HTTPS s vlastním důvěryhodným certifikátem; dočasný HTTP režim
+  jen po výslovném potvrzení. Správce musí být vytvořen nejprve lokálně.
+- Windows: `START_RoadAtlas_LAN.cmd`. [Návod, firewall, TLS a testy](docs/lan.md).
+
+V19 mění pouze lokální distribuci. Hostovaná Site zůstává na webové V18.
+
+### V18 – vyúčtování výletu
 
 - Jednotný přehled plánovaných a skutečných nákladů: palivo/dobíjení, ubytování,
   cestovní poplatky (mýto, známky, mosty, tunely, parkování, trajekty) a ostatní.
@@ -43,7 +54,7 @@ npm start
 Aplikace sama založí/migruje prázdnou SQLite databázi, ve Windows alternativně
 spusťte START_RoadAtlas.cmd. Při prvním spuštění nastavte heslo účtu spravce.
 Test: node verify-local.mjs; SMTP: node mail-test.mjs (OpenSSL v PATH).
-SMTP je standardně vypnuté. Server je dostupný jen z tohoto počítače.
+SMTP je standardně vypnuté. Server je standardně dostupný jen z tohoto počítače; pro volitelný LAN režim viz [návod](docs/lan.md).
 
 ## Funkce
 

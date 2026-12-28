@@ -64,3 +64,11 @@ yarn-error.log*
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+
+# Local HTTPS keys/certificates never belong in the repository.
+/certs/
+/local/certs/
+*.pem
+*.key
+*.pfx
+*.p12

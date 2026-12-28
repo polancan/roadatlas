@@ -7,20 +7,21 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {recoverQueue,startMailRunner} from "./mail-runner.mjs";
 import {loadSettings,seal} from "./mail-core.mjs";
+import {parseArgs,lanCandidates,pickLan,peerAllowed,readTls} from "./lan-config.mjs";
+import {createLanServer,listenLan,closeLan} from "./lan-proxy.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
-const args = process.argv.slice(2);
-const initOnly = args.includes("--init-only");
-const openBrowser = args.includes("--open");
-let port = 8787;
-let dataDir = resolve(root, "data");
-for (let i=0; i<args.length; i++) {
-  if (args[i] === "--init-only" || args[i] === "--open") continue;
-  if (args[i] === "--port") { port = Number(args[++i]); continue; }
-  if (args[i] === "--data-dir") { if (!args[i+1]) throw Error("Chybí cesta k datům."); dataDir = resolve(args[++i]); continue; }
-  throw Error("Neznámý parametr: "+args[i]);
+let config;try{config=parseArgs(process.argv.slice(2))}catch(e){console.error("RoadAtlas: "+e.message);process.exit(1)}
+if(config.listLan){
+  try{const choices=lanCandidates();console.log(choices.length?choices.map(i=>i.address+" / "+i.netmask+" ("+i.name+")").join("\n"):"Nenalezena privátní IPv4.")}
+  catch{console.error("Nelze načíst síťová rozhraní.");process.exitCode=1}
+  process.exit(process.exitCode||0);
 }
-if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error("Port musí být 1024–65535.");
+const {port,initOnly,openBrowser}=config;
+let lan,tls;try{lan=config.lan?pickLan(config.bind):null;tls=lan?await readTls(config,lan.address):undefined}catch(e){console.error("RoadAtlas: "+e.message);process.exit(1)}
+const lanOrigin=lan?(tls?"https://":"http://")+lan.address+":"+port:"";
+const proxyToken=lan?randomBytes(32).toString("hex"):"";
+let dataDir=resolve(config.dataDir||resolve(root,"data"));
 await mkdir(dataDir, {recursive:true});
 dataDir=await realpath(dataDir);
 let unlock=async()=>{};
@@ -79,6 +80,10 @@ async function initialize() {
     if (schema.results.length!==12) throw Error("Neúplná databáze; obnovení zálohy nebo kontrola migrací je nutná.");
     const mailTables=await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('roadatlas_mail_settings','roadatlas_mail_preferences','roadatlas_mail_queue','roadatlas_mail_resets')").first();
     if(mailTables.n!==4)throw Error("Chybí migrace e-mailového modulu.");
+    if(lan){
+      const owner=await db.prepare("SELECT id FROM road_atlas_local_accounts WHERE id='roadatlas-local-owner' AND disabled=0").first();
+      if(!owner)throw Error("Nejprve spusťte START_RoadAtlas.cmd pouze lokálně a nastavte heslo správce. První registrace správce přes LAN není povolena.");
+    }
     console.log("Databáze SQLite připravena: "+resolve(dataDir, "db"));
   } finally { await local.dispose(); }
 }
@@ -93,13 +98,15 @@ try {
   await initialize();
   if (!initOnly) {
     const priorSignals=new Map(["SIGINT","SIGTERM"].map(signal=>[signal,new Set(process.listeners(signal))]));
-    const mf = new Miniflare({...baseOptions,port});
+    const mf = new Miniflare({...baseOptions,port:lan?0:port,bindings:{...baseOptions.bindings,...(lan?{ROADATLAS_LAN_ORIGIN:lanOrigin,ROADATLAS_PROXY_TOKEN:proxyToken}:{})}});
+    let ingress;
     let closing = false;
     let stopMail=async()=>{};
     const close = async () => {
       if (closing) return;
       closing = true;
       console.log("\nUkončuji RoadAtlas; ukládám lokální data…");
+      await closeLan(ingress);
       await stopMail();
       await mf.dispose();
       await unlock();
@@ -107,9 +114,10 @@ try {
 
     try {
       const addr = await mf.ready;
-      if (Number(addr.port)!==port) throw Error("Požadovaný port "+port+" není dostupný.");
-      const url = "http://127.0.0.1:"+port+"/";
-      const r = await fetch(url+"api/local-auth/status");
+      if (!lan&&Number(addr.port)!==port) throw Error("Požadovaný port "+port+" není dostupný.");
+      const url = lan?lanOrigin+"/":"http://127.0.0.1:"+port+"/";
+      const internal = "http://127.0.0.1:"+addr.port+"/";
+      const r = await fetch(internal+"api/local-auth/status",lan?{headers:{"x-roadatlas-proxy-token":proxyToken}}:{});
       if (!r.ok) throw Error("Kontrola aplikace selhala (HTTP "+r.status+").");
       // Miniflare registers a signal hook that exits immediately. This dedicated
       // local runner must close the worker before releasing the backup lock.
@@ -122,7 +130,14 @@ try {
       // A restored snapshot may contain old invitations or messages. Pause until administrator enables SMTP again.
       try{await readFile(resolve(dataDir,".mail-restored"));const c=await loadSettings(mailDb,mailKey);await mailDb.prepare("INSERT INTO roadatlas_mail_settings(id,payload) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").bind(await seal({...c,enabled:false},mailKey)).run();await mailDb.prepare("UPDATE roadatlas_mail_queue SET status='cancelled',payload='',error='Obnoveno ze zálohy' WHERE status IN ('queued','failed','uncertain')").run();await mailDb.prepare("DELETE FROM roadatlas_mail_resets").run();await unlink(resolve(dataDir,".mail-restored"))}catch(e){if(e.code!=="ENOENT")throw e}
       stopMail=startMailRunner(mailDb,mailKey);
-      console.log("\nRoadAtlas V18 LOCAL je spuštěn.\n"+url+"\nOtevřete tuto adresu v prohlížeči. Ukončení: Ctrl+C.\nFotografie a databáze: "+dataDir);
+      if(lan){
+        ingress=createLanServer({origin:lanOrigin,backendPort:Number(addr.port),proxyToken,authorizePeer:peer=>peerAllowed(peer,lan),tls});
+        await listenLan(ingress,lan.address,port);
+        console.log("Režim LAN: "+lan.address+" ("+lan.name+", maska "+lan.netmask+").");
+        if(!tls)console.warn("POZOR: HTTP nešifruje heslo, relaci ani fotografie. Pouze dočasně v důvěryhodné soukromé síti; nevystavujte Internetu.");
+        console.log("Na telefonu ve stejné síti otevřete: "+url+"\nPřípadně povolte TCP "+port+" ve firewallu pouze pro místní podsíť / profil Private.");
+      }
+      console.log("\nRoadAtlas V19 LOCAL je spuštěn.\n"+url+"\nOtevřete tuto adresu v prohlížeči. Ukončení: Ctrl+C.\nFotografie a databáze: "+dataDir);
       keepLock=true;
       if (openBrowser) {
         const [program,params] = process.platform==="win32"?["cmd.exe",["/d","/c","start","",url]]:process.platform==="darwin"?["open",[url]]:["xdg-open",[url]];
