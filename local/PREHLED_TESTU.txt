@@ -1,3 +1,10 @@
+V20 – hromadná galerie
+- 300 samostatných JPEG přes LAN API, kontrola ID a počtu, oprava GPS,
+  smazání a ochrana zápisu při změně účtu (lan-test.mjs).
+- Model fronty, limit, výpadek bez slepého opakování, seskupení, GPS
+  návrhy a extrakce rezervace (source/scripts/photo-batch-test.mjs).
+- Reálné fotografie a OCR na konkrétním telefonu ověřte prakticky.
+
 V19.1 – mapové dlaždice v LAN
 - Skutečný HTTP a HTTPS test hlavičky hlavního HTML: strict-origin-when-cross-origin.
 - Login, API a soukromé soubory: no-referrer; role a upload JPEG beze změny.

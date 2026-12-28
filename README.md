@@ -2,7 +2,18 @@
 
 Česká webová aplikace pro plánování roadtripů a vedení soukromé historie cest. Veřejný repozitář obsahuje pouze zdrojový kód. Při prvním spuštění je atlas prázdný; žádné výlety, fotografie ani rezervace nejsou součástí repozitáře.
 
-## Nejnovější verze: V19.1 Local – oprava mapy v LAN
+## Nejnovější verze: V20 – hromadná galerie a GPS kontrola
+
+- Až 300 souborů v jedné dávce (20 MiB na soubor), postupné odesílání,
+  bezpečné zastavení a pokračování dosud neodeslaných fotografií.
+- Automatické skupiny podle EXIF data a typu, kandidáti na screenshoty,
+  filtry, hledání, potvrzené hromadné mazání.
+- Ruční doplnění GPS přes mapu, zastávku nebo návrh z blízké fotografie.
+- Rozpoznání potvrzení rezervace z obrázku pomocí OCR v prohlížeči,
+  s ruční kontrolou a uložením pobytu.
+- [Použití, omezení, přechod a testy](docs/photos.md). Bez změny DB schématu.
+
+### V19.1 Local – oprava mapy v LAN
 
 - Opravuje chybné `Referrer-Policy: no-referrer` na hlavní mapové stránce
   v LAN proxy. Interaktivní mapy OpenStreetMap získají skutečný origin
@@ -20,7 +31,7 @@
   jen po výslovném potvrzení. Správce musí být vytvořen nejprve lokálně.
 - Windows: `START_RoadAtlas_LAN.cmd`. [Návod, firewall, TLS a testy](docs/lan.md).
 
-V19 mění pouze lokální distribuci. Hostovaná Site zůstává na webové V18.
+V19 a V19.1 měnily pouze lokální distribuci.
 
 ### V18 – vyúčtování výletu
 

@@ -1,4 +1,6 @@
-# RoadAtlas Local (V19.1)
+# RoadAtlas Local (V20)
+
+V20 gallery: [photo batch, grouping, GPS and reservation OCR](../docs/photos.md).
 
 From the repository root, install project dependencies and run `npm run build`.
 Then run `node scripts/package-local.mjs ../RoadAtlas_Local` to prepare a new

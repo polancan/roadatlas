@@ -1,3 +1,15 @@
+ROADATLAS V20 LOCAL – FOTOGRAFIE A REZERVACE
+- Zastavte předchozí server, zazálohujte celou složku data/ a do nové
+  instalace zkopírujte původní data/ MÍSTO dodané prázdné složky.
+- Až 300 souborů v jedné dávce, každý do 20 MiB; více než 300 lze
+  dohrát z fronty. Při výpadku už uložené snímky zůstávají.
+- Galerie po dnech/typu, možné screenshoty, hromadné mazání.
+- GPS lze vybrat na mapě, ze zastávky či z blízké fotografie.
+- OCR rezervace otevře koncept ubytování, údaje je nutné zkontrolovat.
+- Fronta žije pouze v otevřené stránce. Po výpadku nejdřív ověřte
+  nepotvrzený snímek v galerii, než ho opět nahrajete.
+- Podrobnosti: source/docs/photos.md. Schéma DB se nemění.
+
 ROADATLAS V19.1 LOCAL – OPRAVA MAPY OSM 403
 =========================================
 - Oprava LAN proxy: mapa znovu dovoluje pravdivý Referer podle pravidel OSM.

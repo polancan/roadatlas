@@ -137,7 +137,7 @@ try {
         if(!tls)console.warn("POZOR: HTTP nešifruje heslo, relaci ani fotografie. Pouze dočasně v důvěryhodné soukromé síti; nevystavujte Internetu.");
         console.log("Na telefonu ve stejné síti otevřete: "+url+"\nPřípadně povolte TCP "+port+" ve firewallu pouze pro místní podsíť / profil Private.");
       }
-      console.log("\nRoadAtlas V19 LOCAL je spuštěn.\n"+url+"\nOtevřete tuto adresu v prohlížeči. Ukončení: Ctrl+C.\nFotografie a databáze: "+dataDir);
+      console.log("\nRoadAtlas V20 LOCAL je spuštěn.\n"+url+"\nOtevřete tuto adresu v prohlížeči. Ukončení: Ctrl+C.\nFotografie a databáze: "+dataDir);
       keepLock=true;
       if (openBrowser) {
         const [program,params] = process.platform==="win32"?["cmd.exe",["/d","/c","start","",url]]:process.platform==="darwin"?["open",[url]]:["xdg-open",[url]];

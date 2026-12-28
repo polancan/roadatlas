@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {readFileSync} from "node:fs";
+import {resolve,dirname} from "node:path";
+import ts from "typescript";
+const require=createRequire(import.meta.url),cache=new Map(),root=resolve(dirname(new URL(import.meta.url).pathname),"../app");
+function load(path){path=resolve(path);if(cache.has(path))return cache.get(path);const exports={};cache.set(path,exports);const js=ts.transpileModule(readFileSync(path+".ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;new Function("exports","require",js)(exports,id=>id.startsWith(".")?load(resolve(dirname(path),id)):require(id));return exports}
+const batch=load(root+"/photo-batch"),stay=load(root+"/stay-model");
+const photo=(i,patch={})=>({id:String(i),tripId:"trip",name:"IMG_"+i+".jpg",mime:"image/jpeg",bytes:100,capturedAt:"2027-01-02T10:00:00",lat:49,lng:15,caption:"",place:"",createdAt:i,...patch});
+const files=Array.from({length:301},(_,i)=>({name:"photo-"+i,size:100}));
+let active=0,peak=0,received=0;
+const report=await batch.runPhotoBatch(files,async f=>{active++;peak=Math.max(peak,active);await Promise.resolve();active--;return photo(f.name)},{stopped:()=>false,progress:()=>{},uploaded:()=>received++});
+assert.equal(batch.PHOTO_BATCH_LIMIT,300);assert.equal(report.ok,300);assert.equal(report.withGPS,300);assert.equal(report.remaining.length,1);assert.equal(received,300);assert.equal(peak,1);
+let calls=0;
+const interrupted=await batch.runPhotoBatch(files.slice(0,6),async f=>{calls++;if(calls===3)throw new batch.PauseUpload("ambiguous response");return photo(f.name)},{stopped:()=>false,progress:()=>{},uploaded:()=>{}});
+assert.equal(interrupted.ok,2);assert.equal(interrupted.remaining.length,3);assert.equal(calls,3);assert.equal(interrupted.remaining[0].name,"photo-3");
+const invalid=await batch.runPhotoBatch([{name:"large",size:batch.PHOTO_MAX_BYTES+1},{name:"empty",size:0},files[0]],async f=>photo(f.name),{stopped:()=>false,progress:()=>{},uploaded:()=>{}});
+assert.equal(invalid.ok,1);assert.equal(invalid.failures.length,2);
+let done=0;const stopped=await batch.runPhotoBatch(files,async f=>photo(f.name),{stopped:()=>done===2,progress:()=>{},uploaded:()=>done++});assert.equal(stopped.ok,2);assert.equal(stopped.remaining.length,299);
+const noGPS=photo(1,{lat:null,lng:null}),possible=photo(2,{name:"Screenshot_2027.png",mime:"image/png",lat:null,lng:null,capturedAt:""}),plain=photo(3,{mime:"image/png",lat:null,lng:null}),gps=photo(4,{capturedAt:"2027-01-02T10:05:00"}),far=photo(5,{capturedAt:"2027-01-02T11:00:00"}),foreign=photo(6,{tripId:"other"}),unknown=photo(7,{capturedAt:""});
+assert.equal(batch.photoKind(noGPS),"review");assert.equal(batch.photoKind(possible),"screenshot");assert.equal(batch.photoKind(plain),"review");assert.equal(batch.photoKind(gps),"gps");
+assert.deepEqual(batch.gpsNeighbours(noGPS,[gps,far,foreign,unknown]).map(x=>x.photo.id),["4"]);
+assert.equal(batch.gpsNeighbours(possible,[gps]).length,0);
+assert.deepEqual(batch.photoGroups([possible,photo(8,{capturedAt:"2027-01-03T10:00:00"}),gps],"day").map(g=>g.key),["2027-01-03","2027-01-02",""]);
+assert.equal(batch.photoGroups([possible,noGPS,gps],"kind").length,3);
+const fields=stay.parseConfirmation("Hotel: QA Horský hotel\nPříjezd: 2. 1. 2027\nOdjezd: 3. 1. 2027\nCelková cena: 125 EUR\nPIN: 1234");
+assert.equal(fields.name,"QA Horský hotel");assert.equal(fields.checkin,"2027-01-02");assert.equal(fields.cost,125);assert.equal(fields.currency,"EUR");assert.ok(!JSON.stringify(fields).includes("1234"));
+console.log("OK — 300 sequential transfers, overflow queue, interruption without blind retry, file limits, stop, screenshot hints, dates, same-trip GPS suggestions and booking extraction.");

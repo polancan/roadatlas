@@ -98,6 +98,23 @@ try{
  const originalPhoto=await networkFetch("/api/photos/"+photo.id+"?download=1",{headers:{Cookie:first}});assert.equal(originalPhoto.status,200);assert.equal(originalPhoto.headers.get("referrer-policy"),"no-referrer");assert.deepEqual(Buffer.from(await originalPhoto.arrayBuffer()),jpeg);
  assert.equal((await networkFetch("/api/photos/"+photo.id)).status,401);
  assert.equal((await networkFetch("/api/photos/"+photo.id,{method:"DELETE",headers:{Cookie:first,Origin:"http://evil.invalid"}})).status,403);
+ // Test 300 independent originals through the actual LAN proxy, not a single 6GB request.
+ const account={"X-RoadAtlas-Account":data.identity.userId,Cookie:first,Origin:origin};
+ const ids=[photo.id];for(let i=1;i<300;i++){
+  const item=new FormData();item.append("file",new Blob([jpeg],{type:"image/jpeg"}),"batch-"+i+".jpg");item.append("tripId",trip.id);
+  if(i%2===0){item.append("lat","49.51");item.append("lng","18.02");item.append("capturedAt","2027-01-02T11:00:00")}
+  const response=await networkFetch("/api/photos",{method:"POST",headers:account,body:item});assert.equal(response.status,201,await response.clone().text());ids.push((await response.json()).photo.id);
+ }
+ const batch=(await (await networkFetch("/api/photos",{headers:account})).json()).photos;
+ assert.equal(batch.length,300);assert.equal(new Set(ids).size,300);assert.ok(batch.every(p=>ids.includes(p.id)));
+ const patch={method:"PATCH",headers:{...account,"Content-Type":"application/json"},body:JSON.stringify({tripId:trip.id,lat:50,lng:14,capturedAt:"2027-01-02T11:00:00",place:"QA location",caption:"Booking screenshot test"})};
+ assert.equal((await networkFetch("/api/photos/"+ids[1],{...patch,headers:{...patch.headers,"X-RoadAtlas-Account":"wrong"}})).status,404);
+ const changed=await networkFetch("/api/photos/"+ids[1],patch);assert.equal(changed.status,200);assert.equal((await changed.json()).photo.lat,50);
+ assert.equal((await networkFetch("/api/photos/"+ids[2],{method:"DELETE",headers:{...account,"X-RoadAtlas-Account":"wrong"}})).status,404);
+ assert.equal((await networkFetch("/api/photos/"+ids[2],{method:"DELETE",headers:account})).status,200);
+ assert.equal((await networkFetch("/api/photos/"+ids[2],{headers:account})).status,404);
+ assert.equal((await (await networkFetch("/api/photos",{headers:account})).json()).photos.length,299);
+ console.log("OK — 300 independent JPEG uploads, unique IDs, GPS correction, account guard and deletion.");
  const oversized=await new Promise((resolve,reject)=>{const u=new URL(origin);const req=http.request(u,{method:"POST",headers:{"Content-Length":MAX_INGRESS_BYTES+1,Cookie:first}},r=>{r.resume();resolve(r.statusCode)});req.on("error",reject);req.end()});assert.equal(oversized,413);
  assert.equal((await networkFetch("/api/local-auth/logout",json({},origin,second))).status,200);
  assert.equal((await networkFetch("/api/state",{headers:{Cookie:second}})).status,401);
