@@ -8,9 +8,9 @@ export type Energy=typeof ENERGY[number];
 export const ENERGY_LABEL:Record<Energy,string>={petrol:"Benzín",diesel:"Nafta",lpg:"LPG",cng:"CNG",electric:"Elektřina",hydrogen:"Vodík"};
 export function unit(e:Energy){return e==="electric"?"kWh":e==="cng"||e==="hydrogen"?"kg":"l"}
 export const FACILITIES=["electricity","water","toilet","shower","waste","greywater","pets"] as const;
-export const VARIANTS=["current","fast","avoid-tolls","avoid-highways"] as const;
+export const VARIANTS=["current","fast","avoid-tolls","avoid-highways","avoid-highways-tolls","avoid-ferries"] as const;
 export type Variant=typeof VARIANTS[number];
-export const VARIANT_LABEL:Record<Variant,string>={current:"Stávající nastavení",fast:"Preferovat dálnice", "avoid-tolls":"Bez placených úseků", "avoid-highways":"Bez dálnic"};
+export const VARIANT_LABEL:Record<Variant,string>={current:"Stávající nastavení",fast:"Preferovat dálnice", "avoid-tolls":"Bez placených úseků", "avoid-highways":"Bez dálnic","avoid-highways-tolls":"Bez dálnic i mýta","avoid-ferries":"Bez automatických trajektů"};
 const str=(n:number)=>z.string().trim().max(n);
 const id=z.string().regex(/^[A-Za-z0-9_-]{1,100}$/).refine(v=>!["__proto__","prototype","constructor"].includes(v));
 const date=z.union([z.literal(""),z.string().refine(v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v)]);
@@ -28,7 +28,7 @@ export const fuelPlanSchema=z.object({energy:z.enum(ENERGY),fullRangeKm:z.number
 export type FuelPlan=z.infer<typeof fuelPlanSchema>;
 const extra=z.object({tolls:z.number().finite().min(0).max(10000000),other:z.number().finite().min(0).max(10000000)}).strict();
 export type VariantExtra=z.infer<typeof extra>;
-export const journeySchema=z.object({version:z.literal(1),places:z.array(placeSchema).max(60).refine(a=>new Set(a.map(p=>p.id)).size===a.length),fuelPlans:z.record(id,fuelPlanSchema).refine(a=>Object.keys(a).length<=40),extras:z.object({current:extra.optional(),fast:extra.optional(),"avoid-tolls":extra.optional(),"avoid-highways":extra.optional()}).strict()}).strict();
+export const journeySchema=z.object({version:z.literal(1),places:z.array(placeSchema).max(60).refine(a=>new Set(a.map(p=>p.id)).size===a.length),fuelPlans:z.record(id,fuelPlanSchema).refine(a=>Object.keys(a).length<=40),extras:z.object({current:extra.optional(),fast:extra.optional(),"avoid-tolls":extra.optional(),"avoid-highways":extra.optional(),"avoid-highways-tolls":extra.optional(),"avoid-ferries":extra.optional()}).strict()}).strict();
 export type Journey=z.infer<typeof journeySchema>;
 export const blankJourney=():Journey=>({version:1,places:[],fuelPlans:{},extras:{}});
 export const blankPlace=(id:string,coord:Coordinate=[49,15]):Place=>({id,coord,kind:"camp",name:"",source:"manual",sourceUrl:"",checkedOn:"",note:"",facilities:[],energies:[],prices:{}});

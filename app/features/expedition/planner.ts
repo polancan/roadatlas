@@ -6,7 +6,7 @@ import type {FuelPlan,Place,Variant,VariantExtra,Journey} from "./model";
 
 export function variantTrip(t:Trip,variant:Variant):Trip{
  if(variant==="current")return {...t};
- const alter=(p:Partial<RoutePolicy>|undefined):RoutePolicy=>({...routePolicy(p),...(variant==="fast"?{highways:"prefer" as const}:variant==="avoid-tolls"?{tolls:"avoid" as const}:{highways:"avoid" as const})});
+ const alter=(p:Partial<RoutePolicy>|undefined):RoutePolicy=>({...routePolicy(p),...(variant==="fast"?{highways:"prefer" as const}:variant==="avoid-tolls"?{tolls:"avoid" as const}:variant==="avoid-highways-tolls"?{highways:"avoid" as const,tolls:"avoid" as const}:variant==="avoid-ferries"?{ferries:"avoid" as const}:{highways:"avoid" as const})});
  const defaults=alter(t.routing?.defaults),legs=Object.fromEntries(Object.entries(t.routing?.legs||{}).map(([key,l])=>[key,{...l,...(!l.ferry&&l.policy?{policy:alter(l.policy)}:{})}]));
  return {...t,route:undefined,routing:{defaults,legs}};
 }

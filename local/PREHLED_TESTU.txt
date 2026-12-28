@@ -1,3 +1,10 @@
+V21 – chytré plánování
+- Modelové testy šesti variant, vyhledávání POI, přepočet etapy, počasí,
+  izolace AI kontextu, validace návrhu, kompatibilní poskytovatel, jazyky.
+- Lokální API: autorizace, izolace, verzování a ochrana návrhů, explicitní
+  souhlas, syntetický model; žádné skutečné placené AI volání.
+- Veřejné služby a reálný lokální model ověřte na konkrétním připojení.
+
 V20 – hromadná galerie
 - 300 samostatných JPEG přes LAN API, kontrola ID a počtu, oprava GPS,
   smazání a ochrana zápisu při změně účtu (lan-test.mjs).

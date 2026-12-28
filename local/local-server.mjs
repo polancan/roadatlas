@@ -95,6 +95,30 @@ try {
   if(!/^[a-f0-9]{64}$/.test(mailKey))throw Error("Neplatný lokální klíč e-mailového modulu.");
   if(process.platform!=="win32")await chmod(keyPath,0o600);
   baseOptions.bindings.ROADATLAS_MAIL_KEY=mailKey;
+  // Private Miniflare-to-host service, never an HTTP endpoint on the LAN.
+  // workerd cannot reliably reach private addresses. Only the host makes
+  // a fixed-URL request; credentials never enter the worker or browser.
+  const aiUrl=process.env.ROADATLAS_AI_URL,aiModel=process.env.ROADATLAS_AI_MODEL,aiKey=process.env.ROADATLAS_AI_API_KEY;
+  if(aiUrl&&aiModel){
+    let target;try{const u=new URL(aiUrl);if(!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname.endsWith("/chat/completions")&&(u.protocol==="https:"||u.protocol==="http:"&&["localhost","127.0.0.1","[::1]"].includes(u.hostname))&&aiModel.length<=200)target=u.href}catch{}
+    if(target){
+      Object.assign(baseOptions.bindings,{ROADATLAS_AI_URL:target,ROADATLAS_AI_MODEL:aiModel});
+      baseOptions.serviceBindings={ROADATLAS_AI_FETCH:{node:async(req,res)=>{
+        const fail=(status)=>{res.writeHead(status,{"Content-Type":"application/json","Cache-Control":"no-store"}).end('{"error":"AI provider unavailable"}')};
+        if(req.method!=="POST"||req.url!=="/chat/completions")return fail(403);
+        try{
+          let n=0;const chunks=[];for await(const chunk of req){n+=chunk.length;if(n>150000)return fail(413);chunks.push(chunk)}
+          const body=Buffer.concat(chunks).toString("utf8"),payload=JSON.parse(body);
+          if(payload.model!==aiModel||payload.stream!==false)return fail(400);
+          const r=await fetch(target,{method:"POST",headers:{"Content-Type":"application/json",...(aiKey?{Authorization:"Bearer "+aiKey}:{})},body,redirect:"error",signal:AbortSignal.timeout(90000)});
+          if(!r.ok||!r.body||Number(r.headers.get("content-length"))>256000)return fail(502);
+          let size=0;const received=[],reader=r.body.getReader();
+          try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>256000){await reader.cancel();return fail(502)}received.push(Buffer.from(value))}}finally{reader.releaseLock()}
+          res.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"}).end(Buffer.concat(received));
+        }catch{return fail(502)}
+      }}};
+    }else console.warn("AI: neplatná konfigurace, přímé volání vypnuté.");
+  }
   await initialize();
   if (!initOnly) {
     const priorSignals=new Map(["SIGINT","SIGTERM"].map(signal=>[signal,new Set(process.listeners(signal))]));
@@ -137,7 +161,7 @@ try {
         if(!tls)console.warn("POZOR: HTTP nešifruje heslo, relaci ani fotografie. Pouze dočasně v důvěryhodné soukromé síti; nevystavujte Internetu.");
         console.log("Na telefonu ve stejné síti otevřete: "+url+"\nPřípadně povolte TCP "+port+" ve firewallu pouze pro místní podsíť / profil Private.");
       }
-      console.log("\nRoadAtlas V20 LOCAL je spuštěn.\n"+url+"\nOtevřete tuto adresu v prohlížeči. Ukončení: Ctrl+C.\nFotografie a databáze: "+dataDir);
+      console.log("\nRoadAtlas V21 LOCAL je spuštěn.\n"+url+"\nOtevřete tuto adresu v prohlížeči. Ukončení: Ctrl+C.\nFotografie a databáze: "+dataDir);
       keepLock=true;
       if (openBrowser) {
         const [program,params] = process.platform==="win32"?["cmd.exe",["/d","/c","start","",url]]:process.platform==="darwin"?["open",[url]]:["xdg-open",[url]];

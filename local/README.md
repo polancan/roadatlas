@@ -1,4 +1,6 @@
-# RoadAtlas Local (V20)
+# RoadAtlas Local (V21)
+
+V21: [smart planning, weather and AI exchange/API](../docs/advisor.md).
 
 V20 gallery: [photo batch, grouping, GPS and reservation OCR](../docs/photos.md).
 

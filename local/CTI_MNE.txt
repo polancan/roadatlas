@@ -1,3 +1,14 @@
+ROADATLAS V21 LOCAL – CHYTRÉ PLÁNOVÁNÍ
+- Zastavte předchozí server, zazálohujte celou složku data/ a do nové
+  instalace zkopírujte původní data/ MÍSTO dodané prázdné složky.
+- Chytré plánování: varianty tras, zajímavosti, počasí a AI návrhy.
+- Čeština / English / Deutsch v navigaci, novém plánovači a základních
+  formulářích; starší specializované části zatím česky.
+- AI funguje výměnou zadání/JSON bez placeného klíče. Přímý lokální
+  model je volitelný pro správce, žádný klíč není v balíčku.
+- Předpověď nejvýše 16 dní; skutečné údaje mimo horizont se nevymýšlejí.
+- Podrobnosti a konfigurace: source/docs/advisor.md. DB schéma beze změny.
+
 ROADATLAS V20 LOCAL – FOTOGRAFIE A REZERVACE
 - Zastavte předchozí server, zazálohujte celou složku data/ a do nové
   instalace zkopírujte původní data/ MÍSTO dodané prázdné složky.

@@ -2,7 +2,18 @@
 
 Česká webová aplikace pro plánování roadtripů a vedení soukromé historie cest. Veřejný repozitář obsahuje pouze zdrojový kód. Při prvním spuštění je atlas prázdný; žádné výlety, fotografie ani rezervace nejsou součástí repozitáře.
 
-## Nejnovější verze: V20 – hromadná galerie a GPS kontrola
+## Nejnovější verze: V21 – chytré plánování
+
+- Šest variant trasy, porovnání vzdálenosti, času a orientačních nákladů.
+- Zajímavosti podél vypočítané silniční trasy (OpenStreetMap/Overpass).
+- Denní předpověď pro plánované zastávky a srovnání dostupných termínů.
+- CS/EN/DE pro nový plánovač, navigaci a základní formuláře výletů;
+  specializované starší moduly zůstávají zatím česky.
+- AI návrhy přes výměnu zadání/JSON nebo volitelný lokální kompatibilní
+  model s autentizovaným API a explicitním souhlasem; bez automatických zápisů.
+- [Použití, API, poskytovatelé a omezení](docs/advisor.md). Bez změny DB schématu.
+
+### V20 – hromadná galerie a GPS kontrola
 
 - Až 300 souborů v jedné dávce (20 MiB na soubor), postupné odesílání,
   bezpečné zastavení a pokračování dosud neodeslaných fotografií.

@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:net";
+import { createServer as createHttpServer } from "node:http";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -22,8 +23,18 @@ async function availablePort(){
  const {port}=server.address();server.close();await once(server,"close");return port;
 }
 const port=await availablePort(),url="http://127.0.0.1:"+port;
+let providerCalls=0,providerBody=null;
+const aiMock=createHttpServer(async (req,res)=>{
+ if(req.method!=="POST"||req.url!=="/v1/chat/completions"||req.headers.authorization!=="Bearer qa-synthetic-key"){res.writeHead(403).end();return}
+ try{let raw="";for await(const chunk of req)raw+=chunk;const body=JSON.parse(raw),context=JSON.parse(body.messages[1].content);providerCalls++;providerBody=context;
+ res.writeHead(200,{"Content-Type":"application/json"}).end(JSON.stringify({choices:[{message:{content:JSON.stringify({version:1,planToken:context.planToken,summary:"QA mock recommendation",additions:[],variant:null,dateStart:null,ideas:["QA"]})}}]}));
+ }catch{res.writeHead(400).end()}
+});
+aiMock.listen(0,"127.0.0.1");await once(aiMock,"listening");
+const aiEnv={...process.env,ROADATLAS_AI_URL:"http://127.0.0.1:"+aiMock.address().port+"/v1/chat/completions",ROADATLAS_AI_MODEL:"qa-mock",ROADATLAS_AI_API_KEY:"qa-synthetic-key"};
+
 async function start(){
- child=spawn(process.execPath,[resolve(root,"local-server.mjs"),"--port",String(port),"--data-dir",dir],{cwd:root,stdio:["ignore","pipe","pipe"],windowsHide:true});
+ child=spawn(process.execPath,[resolve(root,"local-server.mjs"),"--port",String(port),"--data-dir",dir],{cwd:root,stdio:["ignore","pipe","pipe"],windowsHide:true,env:aiEnv});
  let output="";
  child.stdout.on("data",b=>{output+=b;});child.stderr.on("data",b=>{output+=b;});
  const deadline=Date.now()+45000;
@@ -64,6 +75,22 @@ try {
  }
  const state={...initial.state,garage:[{id:"garage-qa",name:"QA garage"}],trips:[{id:tripId,name:"QA – syntetický výlet",start:"2026-12-25",end:"2026-12-26",status:"planned",description:"Syntetická kontrola",stops:[{id:"s1",name:"QA místo",lat:49.51,lng:18.02,day:1,time:"10:00",kind:"Zastávka",note:""}],costs:[],people:[{id:"p1",name:"QA osoba",vehicleId:"c1",contact:{phone:"+420123456789",address:"Testovací adresa",email:"qa@example.invalid",emergencyName:"",emergencyPhone:""}}],vehicles:[{id:"c1",name:"QA auto",consumption:7,fuelPrice:37}],fuelLogs:[],actualStops:[],tracks:[],consumption:7,fuelPrice:37,manualKm:0,checklist:[],notes:""} ],visited:[{code:"SE",date:"2026-12-25",note:"QA"}]};
  const put=await fetch(url+"/api/state",{method:"PUT",headers:{"content-type":"application/json",Origin:url},body:JSON.stringify({state,revision:0})});assert.equal(put.status,200,await put.clone().text());const rev=(await put.json()).revision;assert.ok(rev>0);
+ const adviserQ="/api/advisor?trip="+tripId;
+ assert.equal((await nativeFetch(url+adviserQ)).status,401);
+ assert.equal((await fetch(url+adviserQ,{headers:{"sec-fetch-site":"cross-site"}})).status,403);
+ assert.equal((await fetch(url+adviserQ+"&workspace=not-allowed")).status,403);
+ const advisorResponse=await fetch(url+adviserQ+"&lang=en");assert.equal(advisorResponse.status,200,await advisorResponse.clone().text());const advisor=await advisorResponse.json();assert.equal(advisor.providerEnabled,true);
+ assert.equal(advisor.context.language,"en");assert.ok(!JSON.stringify(advisor.context).includes("+420123456789"));assert.ok(!JSON.stringify(advisor.context).includes("QA osoba"));
+ const draft={version:1,planToken:advisor.context.planToken,summary:"QA",additions:[],variant:null,dateStart:null,ideas:[]};
+ const apiPost=body=>fetch(url+"/api/advisor",{method:"POST",headers:{"Content-Type":"application/json",Origin:url},body:JSON.stringify(body)});
+ assert.equal((await apiPost({action:"validate",trip:tripId,context:advisor.context,proposal:draft})).status,200);
+ assert.equal((await apiPost({action:"validate",trip:tripId,context:advisor.context,proposal:{...draft,dateStart:"2027-01-01"}})).status,400);
+ assert.equal((await apiPost({action:"validate",trip:tripId,context:{...advisor.context,planToken:"plan-00000000"},proposal:draft})).status,409);
+ assert.equal((await apiPost({action:"analyze",trip:tripId,context:advisor.context})).status,400);assert.equal(providerCalls,0);
+ const analyzed=await apiPost({action:"analyze",trip:tripId,context:advisor.context,consent:true});assert.equal(analyzed.status,200,await analyzed.clone().text());assert.equal((await analyzed.json()).proposal.summary,"QA mock recommendation");
+ assert.equal(providerCalls,1);assert.equal(providerBody.planToken,advisor.context.planToken);assert.ok(!JSON.stringify(providerBody).includes("QA osoba"));
+ assert.deepEqual((await (await fetch(url+"/api/state")).json()).state,state);
+ console.log("OK — authenticated advisor API, minimal plan, stale/invalid rejection, explicit consent, actual HTTP mock model and no mutation.");
  const download=await fetch(url+"/api/state?workspace=mine&download=json");assert.equal(download.status,200);assert.equal(download.headers.get("content-disposition"),'attachment; filename="roadatlas-zaloha.json"');assert.match(download.headers.get("cache-control"),/private, no-store/);assert.deepEqual(await download.json(),state);
  assert.equal((await fetch(url+"/api/state?download=json&workspace=not-allowed")).status,403);
  assert.equal((await fetch(url+"/api/state?download=json",{headers:{"sec-fetch-site":"cross-site"}})).status,403);
@@ -96,6 +123,7 @@ try {
  const guestWrite=(path,body,method="POST")=>guest(path,{method,headers:{"Content-Type":"application/json",Origin:url},body:JSON.stringify(body)});
  const guestState=await (await guest("/api/state")).json();assert.deepEqual(guestState.state.trips,[]);assert.equal(guestState.identity.email,"traveller@example.invalid");
  assert.equal((await guest("/api/state"+groupQ)).status,403);
+ assert.equal((await guest(adviserQ+"&workspace="+groupId)).status,403);
  assert.equal((await guest("/api/account")).status,200);assert.equal((await (await guest("/api/account")).json()).registered,false);
  assert.equal((await guestWrite("/api/account",{...ownerProfile,name:"QA guest",contact:{...ownerProfile.contact,address:"GUEST PRIVATE"},shareContact:false},"PUT")).status,200);
  assert.equal((await (await fetch(url+"/api/account")).json()).profile.name,"QA vlastník");
@@ -104,6 +132,9 @@ try {
  assert.equal((await write("/api/workspaces/"+groupId,{email:"traveller@example.invalid",role:"viewer"})).status,200);
  const guestGroup=await (await guest("/api/state"+groupQ)).json();assert.equal(guestGroup.workspace.role,"viewer");assert.equal(guestGroup.state.trips[0].people[0].contact.phone,"+420123456789");
  assert.equal((await guestWrite("/api/state"+groupQ,{state:guestGroup.state,revision:guestGroup.revision},"PUT")).status,403);
+ const viewerAdvisor=await (await guest(adviserQ+"&workspace="+groupId)).json();assert.equal(viewerAdvisor.providerEnabled,false);
+ assert.equal((await guestWrite("/api/advisor"+groupQ,{action:"analyze",trip:tripId,context:viewerAdvisor.context,consent:true})).status,403);
+ assert.equal(providerCalls,1);
  const directory=await (await guest("/api/account/directory"+groupQ)).json();assert.equal(directory.members.length,1);assert.equal(directory.members[0].contact.phone,"+420111222333");assert.equal(directory.members[0].contact.address,"");assert.equal(directory.members[0].contact.emergencyName,"");
  assert.equal((await (await fetch(url+"/api/account/directory"+groupQ)).json()).members.length,0);
  assert.equal((await write("/api/account",{...ownerProfile,revision:1,shareContact:false},"PUT")).status,200);
@@ -209,4 +240,4 @@ try {
  assert.equal((await fetch(url+"/api/photos/"+photoId)).status,404);
  assert.equal((await (await fetch(url+"/api/photos")).json()).photos.length,0);
  console.log("OK — local page/assets, identity, cross-site protection, JSON backup/restore in another workspace, invalid import rejection, revision conflict, workspace copy and isolation, live session consent/point/revocation, CZK rate validation, photo metadata/download/edit/delete, JPEG receipt validation and binary persistence after restart; V14 profiles/rules, CAS, export/import, workspace isolation, document MIME/download/trash/restore/delete and persistence; V15 zones/journeys, v1/v2 roundtrip, missing links, isolated atomic import, unchanged legacy state and persistence.");
-}finally{await stop();await rm(dir,{recursive:true,force:true});}
+}finally{await stop();aiMock.closeAllConnections();await new Promise(r=>aiMock.close(r));await rm(dir,{recursive:true,force:true});}
