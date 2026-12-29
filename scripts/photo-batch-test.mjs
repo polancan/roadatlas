@@ -53,3 +53,33 @@ await assert.rejects(archivePhotos(new Blob(["not a zip"])));
 await assert.rejects(archivePhotos(makeZip([{name:"video.mov",data:bytes}])));
 const preSend=await batch.runPhotoBatch(parsed.files,async()=>{throw new batch.PauseUpload("stopped before send",false)},{stopped:()=>false,progress:()=>{},uploaded:()=>{}});assert.equal(preSend.remaining.length,271);
 console.log("OK — 271 photos from stored/deflated ZIP, exact bytes, ignored metadata/video/unsafe paths, CRC and size enforcement, encrypted/invalid archive rejection, pre-send resume.");
+
+// A photo's calendar day is derived from the assigned trip, never from upload
+// time, GPS or a UTC conversion of the EXIF wall-clock timestamp.
+const tripDays=load(root+"/photo-trip-day");
+const t={id:"trip",name:"QA winter trip",start:"2027-01-01",end:"2027-01-05"};
+const d=(date,term=t,extra={})=>tripDays.photoTripDay(photo(999,{capturedAt:date,...extra}),term);
+assert.deepEqual(d("2027-01-01T00:01:00"),{kind:"day",day:1,date:"2027-01-01"});
+assert.deepEqual(d("2027-01-05T23:59:59"),{kind:"day",day:5,date:"2027-01-05"});
+assert.equal(d("2027-01-03",{...t,start:"2027-01-02"}).day,2);
+assert.equal(d("2027-01-03",t,{lat:null,lng:null}).day,3);
+assert.equal(d("2026-12-31").kind,"before");assert.equal(d("2027-01-06").kind,"after");
+assert.equal(d("").kind,"no-date");assert.equal(d("2027-02-29").kind,"no-date");
+assert.equal(d("2027-01-03",{...t,end:""}).kind,"no-term");
+assert.equal(d("2027-01-03",{...t,start:"2027-01-06"}).kind,"no-term");
+assert.equal(d("2027-01-03",{...t,id:"unrelated"}).kind,"no-trip");
+assert.equal(d("2027-01-03",t,{tripId:"missing"}).kind,"no-trip");
+assert.equal(d("2028-02-29T12:05:00",{...t,start:"2028-02-27",end:"2028-03-01"}).day,3);
+assert.equal(d("2028-03-01",{...t,start:"2028-02-27",end:"2028-03-01"}).day,4);
+assert.equal(d("2027-03-29T00:01:00",{...t,start:"2027-03-27",end:"2027-03-30"}).day,3);
+assert.equal(d("2027-11-01T23:59:00",{...t,start:"2027-10-30",end:"2027-11-02"}).day,3);
+assert.equal(d("2027-01-01",{...t,start:"2027-01-01",end:"2027-01-01"}).day,1);
+assert.equal(d("2028-01-01",{...t,start:"2027-01-01",end:"2028-01-05"}).kind,"too-long");
+const p1=photo(101,{capturedAt:"2027-01-01T19:00:00"}),p2=photo(102,{capturedAt:"2027-01-03"}),p3=photo(103,{capturedAt:"2027-01-01",tripId:"other"}),p4=photo(104,{capturedAt:""}),p5=photo(105,{capturedAt:"2026-12-30"});const tr2={...t,id:"other",name:"QA second trip"};
+const dayGroups=batch.photoGroups([p2,p3,p1,p4,p5],"tripday",[t,tr2]);
+assert.equal(dayGroups.length,5);assert.equal(new Set(dayGroups.map(g=>g.key)).size,5);
+const firstTrip=dayGroups.filter(g=>g.label.startsWith(t.name+" · "));
+assert.deepEqual(firstTrip.map(g=>g.photos[0].id),[p5.id,p1.id,p2.id,p4.id]);
+const all=[p1,p2,p3,p4,p5],dayMap=new Map(all.map(p=>[p.id,tripDays.photoTripDay(p,p.tripId==="other"?tr2:t)]));
+assert.deepEqual(tripDays.tripPhotoDayOptions(all,dayMap).map(x=>x.key),["before","day:1","day:3","no-date"]);
+console.log("OK — trip day calculation, date-only and no-GPS photos, leap days/DST, term edits, date/term errors, outside trip, separate trips and day filters.");

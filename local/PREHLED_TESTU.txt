@@ -1,3 +1,7 @@
+V21.2 – datum a den výletu
+- Model: výpočet kalendářního dne v Praze a Honolulu, DST, přestupný rok,
+  termíny a data mimo rozsah, více výletů, změna termínu, filtr a skupiny.
+
 V21.1 – ZIP fotografií
 - 271 syntetických snímků stored/DEFLATE, byte equality, CRC, velikosti,
   odmítnutí poškozeného/šifrovaného ZIP, pokračování před odesláním.

@@ -2,7 +2,14 @@
 
 Česká webová aplikace pro plánování roadtripů a vedení soukromé historie cest. Veřejný repozitář obsahuje pouze zdrojový kód. Při prvním spuštění je atlas prázdný; žádné výlety, fotografie ani rezervace nejsou součástí repozitáře.
 
-## Nejnovější verze: V21.1 – import fotografií z iPhonu přes ZIP
+## Nejnovější verze: V21.2 – fotografie podle dne výletu
+
+- Automatické pořadí dne výletu z lokálního data pořízení a termínu přiřazeného výletu.
+- Seskupení a filtr podle dne, počet fotografií v itineráři s odkazem a filtrování fotografií na mapě.
+- Snímky bez data či mimo termín jsou označeny samostatně; termín lze upravit bez změny originálů.
+- [Pravidla, návod a testy](docs/photos.md). Bez změny DB schématu.
+
+### V21.1 – import fotografií z iPhonu přes ZIP
 
 - Alternativa k systémovému výběru stovek fotografií v iOS: import ZIP z aplikace Soubory do 2 GiB.
 - Archiv se kontroluje a rozbaluje po jednotlivých snímcích, bez uploadu archivu na server.

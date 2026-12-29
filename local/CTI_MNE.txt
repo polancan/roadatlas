@@ -1,3 +1,8 @@
+ROADATLAS V21.2 LOCAL – DEN VÝLETU Z FOTOGRAFIE
+- Den se automaticky vypočte z data pořízení a termínu přiřazeného výletu.
+- Galerie, mapa a itinerář podle dne, oprava data i bez času.
+- Snímky mimo termín a bez data jsou oddělené. Bez nové migrace.
+
 ROADATLAS V21.1 LOCAL – IMPORT ZIP FOTOGRAFIÍ
 - Import ZIP z aplikace Soubory (do 2 GiB) obchází hromadný výběr iOS.
 - Fotografie se rozbalují postupně, max. 20 MiB/snímek, 300/dávku.

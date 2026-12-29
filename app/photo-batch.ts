@@ -1,4 +1,6 @@
 import {hasGPS,type Photo} from "./photo-model";
+import {photoCalendarDate,tripPhotoGroups} from "./photo-trip-day";
+import type {Trip} from "./model";
 
 export const PHOTO_BATCH_LIMIT=300;
 export const PHOTO_MAX_BYTES=20*1024*1024;
@@ -12,9 +14,10 @@ export function photoKind(p:Photo):PhotoKind {
  if(hasGPS(p))return "gps";
  return p.mime==="image/png"&&!p.capturedAt?"screenshot":"review";
 }
-export function photoDay(p:Photo){return /^\d{4}-\d{2}-\d{2}/.test(p.capturedAt)?p.capturedAt.slice(0,10):""}
+export function photoDay(p:Photo){return photoCalendarDate(p.capturedAt)}
 export function sortPhotos(photos:Photo[]){return [...photos].sort((a,b)=>(b.capturedAt||"").localeCompare(a.capturedAt||"")||b.createdAt-a.createdAt||a.id.localeCompare(b.id))}
-export function photoGroups(photos:Photo[],group:"day"|"kind"|"none"){
+export function photoGroups(photos:Photo[],group:"day"|"tripday"|"kind"|"none",trips:Pick<Trip,"id"|"name"|"start"|"end">[]=[]):{key:string;label?:string;photos:Photo[]}[]{
+ if(group==="tripday")return tripPhotoGroups(sortPhotos(photos),trips);
  const groups=new Map<string,Photo[]>();
  for(const p of sortPhotos(photos)){const key=group==="day"?photoDay(p):group==="kind"?photoKinds[photoKind(p)]:"";const entries=groups.get(key)||[];entries.push(p);groups.set(key,entries)}
  return [...groups].map(([key,photos])=>({key,photos}));
@@ -22,7 +25,7 @@ export function photoGroups(photos:Photo[],group:"day"|"kind"|"none"){
 /** Suggest only same-trip, same-date EXIF neighbours within 30 min.
  * Never use upload time for guesses. User must explicitly apply a position. */
 export function gpsNeighbours(p:Photo,photos:Photo[]){
- if(!p.capturedAt.includes("T"))return [];
+ if(!p.capturedAt.includes("T")||!photoDay(p))return [];
  const at=Date.parse(p.capturedAt);if(!Number.isFinite(at))return [];
  return photos.filter(hasGPS).filter(x=>x.id!==p.id&&x.tripId===p.tripId&&photoDay(x)===photoDay(p)&&x.capturedAt.includes("T"))
  .map(photo=>({photo,minutes:Math.abs(Date.parse(photo.capturedAt)-at)/60000}))

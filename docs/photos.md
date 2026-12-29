@@ -1,3 +1,35 @@
+# V21.2 – automatické zařazení podle dne výletu
+
+Datum pořízení se načítá z EXIF (i při importu ze ZIP); v detailu lze
+opravit samotné datum a volitelně čas. Den se dopočítá podle již přiřazeného
+výletu, nikoli podle GPS nebo data nahrání. Vyžaduje platný začátek i konec.
+Den 1 je datum odjezdu, den N = rozdíl kalendářních dat + 1. Datum v EXIF
+se nepřevádí do jiného časového pásma, takže přechod letního času výpočet
+neovlivní. Konec cesty je zahrnut. Pokud chybí datum/termín nebo je snímek
+před či po termínu, zobrazí se příslušná skupina, nikoli vymyšlený den.
+Itinerář má limit 365 dní; snímky mimo tento limit jsou označeny samostatně.
+
+- Výchozí seskupení Fotografie: podle dne výletu, odděleně pro každý výlet.
+  Zachovány jsou možnosti podle data pořízení, typu a bez seskupení.
+- Filtr den výletu mění galerii i mapu fotografií. Při zobrazení všech výletů
+  filtr den N zobrazí den N u všech vybraných výletů.
+- U jednotlivých dní itineráře je počet fotografií jako odkaz do galerie
+  daného dne; vybraný den filtruje i fotografie na mapě itineráře, nemění
+  ovšem naplánovanou silniční trasu.
+- Přidání fotografie jako skutečné zastávky předvyplní vypočtený den.
+  Pokud jej nelze určit, je nutné vyplnit den ručně; žádné automatické
+  přepisování již uložených zastávek.
+- Výpočet je odvozený, není přidán sloupec do DB. Dříve nahrané snímky se
+  automaticky zařadí po otevření galerie; úprava termínu či data snímku
+  se projeví okamžitě. Fotografie a originální EXIF se nemění, přiřazený
+  výlet se sám nepřepíná. Skutečné datum odlišné od termínu zkontrolujte
+  nebo upravte termín výletu.
+
+Test: `node scripts/photo-batch-test.mjs`, v časových pásmech Praha
+a Honolulu (kalendářní dny, přestupný rok, DST, chybějící GPS, datum,
+chybný termín, snímek mimo termín, více výletů, filtr a editace termínu).
+Původní import JPEG/HEIC a ZIP, databáze a oprávnění beze změny.
+
 # V21.1 – import velkých alb z iPhonu
 
 Pokud tlačítko Přidat/Hotovo v systémovém výběru Fotek nereaguje, webová
