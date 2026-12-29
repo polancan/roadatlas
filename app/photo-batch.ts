@@ -28,7 +28,7 @@ export function gpsNeighbours(p:Photo,photos:Photo[]){
  .map(photo=>({photo,minutes:Math.abs(Date.parse(photo.capturedAt)-at)/60000}))
  .filter(x=>x.minutes<=30).sort((a,b)=>a.minutes-b.minutes).slice(0,5);
 }
-export class PauseUpload extends Error {}
+export class PauseUpload extends Error {constructor(message:string,public mayHaveSent=true){super(message)}}
 /** Independent sequential transfers. Ambiguous failures stop the queue; the
  * possibly committed item is not blindly retried. Remaining files were not sent. */
 export async function runPhotoBatch<T extends {name:string;size:number}>(files:T[],send:(file:T)=>Promise<Photo>,options:{stopped:()=>boolean;progress:(index:number,total:number,file:T)=>void;uploaded:(photo:Photo)=>void}){
@@ -37,7 +37,7 @@ export async function runPhotoBatch<T extends {name:string;size:number}>(files:T
   const file=list[i];options.progress(i+1,list.length,file);
   if(!file.size||file.size>PHOTO_MAX_BYTES){failures.push(file.name+": prázdný soubor nebo více než 20 MB");continue}
   try{const photo=await send(file);ok++;if(hasGPS(photo))withGPS++;options.uploaded(photo)}
-  catch(e){failures.push(file.name+": "+(e instanceof Error?e.message:"Nahrání selhalo"));if(e instanceof PauseUpload){i++;break}}
+  catch(e){failures.push(file.name+": "+(e instanceof Error?e.message:"Nahrání selhalo"));if(e instanceof PauseUpload){if(e.mayHaveSent)i++;break}}
  }
  return {ok,withGPS,failures,remaining:files.slice(i),processed:i};
 }

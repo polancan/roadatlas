@@ -4,7 +4,7 @@ const pad=(n:number)=>String(n).padStart(2,"0");
 export function localDate(d:unknown){if(!(d instanceof Date)||!Number.isFinite(d.getTime()))return "";return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());}
 export async function readPhotoMetadata(file:File){
  let lat:number|null=null,lng:number|null=null,capturedAt="";
- try{const exifr=await exifLib();const [gps,meta]=await Promise.all([exifr.gps(file).catch(()=>null),exifr.parse(file,["DateTimeOriginal","CreateDate"]).catch(()=>null)]);
+ try{const exifr=await exifLib();const gps=await exifr.gps(file).catch(()=>null);const meta=await exifr.parse(file,["DateTimeOriginal","CreateDate"]).catch(()=>null);
  if(gps&&Number.isFinite(gps.latitude)&&Number.isFinite(gps.longitude)&&Math.abs(gps.latitude)<=90&&Math.abs(gps.longitude)<=180){lat=gps.latitude;lng=gps.longitude}
  capturedAt=localDate(meta?.DateTimeOriginal||meta?.CreateDate);
  }catch{}

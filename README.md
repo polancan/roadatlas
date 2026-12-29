@@ -2,7 +2,15 @@
 
 Česká webová aplikace pro plánování roadtripů a vedení soukromé historie cest. Veřejný repozitář obsahuje pouze zdrojový kód. Při prvním spuštění je atlas prázdný; žádné výlety, fotografie ani rezervace nejsou součástí repozitáře.
 
-## Nejnovější verze: V21 – chytré plánování
+## Nejnovější verze: V21.1 – import fotografií z iPhonu přes ZIP
+
+- Alternativa k systémovému výběru stovek fotografií v iOS: import ZIP z aplikace Soubory do 2 GiB.
+- Archiv se kontroluje a rozbaluje po jednotlivých snímcích, bez uploadu archivu na server.
+- Originální data se nemění, GPS a datum se čtou jako u běžného importu.
+- Videa, systémové položky a nepodporované typy jsou přeskočeny. ZIP64 a šifrované archivy nejsou podporovány.
+- [Návod pro iPhone, limity a testy](docs/photos.md). Bez změny DB schématu.
+
+### V21 – chytré plánování
 
 - Šest variant trasy, porovnání vzdálenosti, času a orientačních nákladů.
 - Zajímavosti podél vypočítané silniční trasy (OpenStreetMap/Overpass).

@@ -1,3 +1,37 @@
+# V21.1 – import velkých alb z iPhonu
+
+Pokud tlačítko Přidat/Hotovo v systémovém výběru Fotek nereaguje, webová
+aplikace ještě nemá soubory: nejedná se o limit 300 na serveru. Menší dávky
+(orientačně 30–50 fotografií, podle telefonu) jsou první možností. Výlet
+může obsahovat více než 300 fotografií.
+
+Alternativní postup:
+1. Ve Fotkách vyberte album nebo snímky, přes Sdílet zvolte Exportovat
+   neupravené originály, pokud je tato volba dostupná, do nové složky v
+   Souborech. U iCloud fotografií může být nutné nejprve stáhnout originály.
+2. V Souborech podržte složku a zvolte Komprimovat. Vyžaduje volné místo na
+   zařízení. Větší album rozdělte do samostatných archivů do 2 GiB.
+3. RoadAtlas → Fotografie → výlet → Import ZIP. Aplikace načte adresář ZIP,
+   zobrazí počet snímků a dalších přeskočených položek. Potvrďte import.
+4. Fotografie jsou čteny, ověřeny CRC a odesílány jednotlivě. ZIP se neposílá
+   na server a nezapisuje se na disk. Původní EXIF se nemění, GPS závisí na
+   skutečné přítomnosti metadat a jejich čitelnosti. Live Photo videa, AAE,
+   skryté pomocné položky a nepodporované přípony se přeskočí.
+5. Maximálně 20 MiB na obrázek, 300 fotografií na jednu dávku (zbytek ve
+   frontě), 2 GiB na ZIP, 5 000 položek. Běžné uložené či DEFLATE ZIPy jsou
+   podporovány; nikoli šifrované, vícedílné nebo ZIP64. Komprimované položky
+   vyžadují moderní prohlížeč s DecompressionStream(deflate-raw). Pokud
+   prohlížeč formát nepodporuje, rozbalte ZIP v Souborech a nahrajte menší dávky.
+6. Fronta zůstává jen v otevřené stránce. Po přerušení před odesláním lze
+   pokračovat i aktuálním souborem; u nepotvrzeného odeslání nejprve zkontrolujte
+   galerii. Nepotvrzené soubory se automaticky neopakují.
+
+Testy: syntetický ZIP s 271 fotografiemi (stored i DEFLATE), shoda
+originálních bajtů, přeskočení dalších přípon a pomocných položek, CRC,
+omezení rozbalení, poškozený a šifrovaný archiv, pokračování před odesláním.
+Skutečný systémový výběr iOS a archiv z konkrétního telefonu vyžadují
+praktický test. Bez změny schématu databáze nebo API fotografií.
+
 # V20 – hromadná galerie a zpracování fotografií
 
 1. Otevřete Fotografie, vyberte výlet a až 300 souborů (max. 20 MiB každý).

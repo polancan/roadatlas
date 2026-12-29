@@ -1,3 +1,8 @@
+V21.1 – ZIP fotografií
+- 271 syntetických snímků stored/DEFLATE, byte equality, CRC, velikosti,
+  odmítnutí poškozeného/šifrovaného ZIP, pokračování před odesláním.
+- Skutečné zařízení iOS otestujte při importu z aplikace Soubory.
+
 V21 – chytré plánování
 - Modelové testy šesti variant, vyhledávání POI, přepočet etapy, počasí,
   izolace AI kontextu, validace návrhu, kompatibilní poskytovatel, jazyky.
