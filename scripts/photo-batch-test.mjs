@@ -83,3 +83,20 @@ assert.deepEqual(firstTrip.map(g=>g.photos[0].id),[p5.id,p1.id,p2.id,p4.id]);
 const all=[p1,p2,p3,p4,p5],dayMap=new Map(all.map(p=>[p.id,tripDays.photoTripDay(p,p.tripId==="other"?tr2:t)]));
 assert.deepEqual(tripDays.tripPhotoDayOptions(all,dayMap).map(x=>x.key),["before","day:1","day:3","no-date"]);
 console.log("OK — trip day calculation, date-only and no-GPS photos, leap days/DST, term edits, date/term errors, outside trip, separate trips and day filters.");
+
+// MP4/MOV header, bounded metadata and range parsing, mixed archive, retained original.
+const vm=load(root+"/video-model"),meta=load(root+"/video-metadata");
+const clip=readFileSync(resolve(root,"../scripts/fixtures/video-qa.mp4"));
+assert.equal(vm.videoType(clip.subarray(0,4096)),"video/mp4");
+assert.deepEqual(await meta.readVideoMetadata(new Blob([clip])),{capturedAt:"2027-01-02T10:12:34",lat:49.51,lng:18.02});
+assert.equal(vm.videoType(bytes),null);assert.equal(vm.videoType(Buffer.from("0000ftypheic0000")),null);
+assert.equal(vm.videoMimeFromName("IMG_01.MOV"),"video/quicktime");
+assert.deepEqual(vm.videoRange("bytes=0-1",100),{offset:0,length:2});assert.deepEqual(vm.videoRange("bytes=-12",100),{offset:88,length:12});assert.deepEqual(vm.videoRange("bytes=98-",100),{offset:98,length:2});
+for(const r of ["bytes=100-","bytes=1-0","bytes=0-1,4-5","bytes=-0","bytes=99999999999999999999999-"])assert.equal(vm.videoRange(r,100),null);
+const mixed=await archivePhotos(makeZip([{name:"video.mp4",data:clip},{name:"video2.mp4",data:clip,method:8},{name:"photo.jpg",data:bytes}]),{videos:true});
+assert.equal(mixed.files.length,3);for(const source of mixed.files.slice(0,2))assert.deepEqual(Buffer.from(await (await source.open()).arrayBuffer()),clip);
+const corrupt=await archivePhotos(makeZip([{name:"video.mp4",data:clip,badCRC:true}]),{videos:true});await assert.rejects(corrupt.files[0].open());
+const v=photo(500,{mime:"video/mp4",name:"video.mp4",capturedAt:"2027-01-02T10:12:34"});assert.equal(batch.photoKind(v),"video");assert.equal(tripDays.photoTripDay(v,t).day,2);
+assert.equal((await batch.runPhotoBatch([{name:"large.MOV",size:21*1024*1024}],async()=>v,{stopped:()=>false,progress:()=>{},uploaded:()=>{}})).ok,1);
+assert.deepEqual(await meta.readVideoMetadata(new Blob([bytes])),{capturedAt:"",lat:null,lng:null});
+console.log("OK — MP4 real fixture, recorded date/GPS, mixed ZIP videos stored/deflated and CRC, ranges, display type and trip day.");

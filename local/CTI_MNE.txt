@@ -1,3 +1,12 @@
+ROADATLAS V22 LOCAL – VIDEA
+- Před upgradem zastavte server a zazálohujte celou složku data/.
+  Původní data/ přeneste do nové instalace místo dodané prázdné.
+- MP4/MOV/M4V/WebM do 512 MiB, přenos po 8 MiB, přehrávač v galerii.
+- Metadata a den výletu, mapa, ruční opravy, stažení a smazání.
+- ZIP volitelně zahrnuje videa (stored 512 MiB, deflate 64 MiB).
+- Přehrávání závisí na kodeku prohlížeče, bez převodu formátu.
+- Návod: source/docs/photos.md. Žádná nová migrace.
+
 ROADATLAS V21.2 LOCAL – DEN VÝLETU Z FOTOGRAFIE
 - Den se automaticky vypočte z data pořízení a termínu přiřazeného výletu.
 - Galerie, mapa a itinerář podle dne, oprava data i bez času.

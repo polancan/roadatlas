@@ -1,3 +1,14 @@
+# V22 – videa v cestovním deníku
+
+- Vyberte výlet a tlačítko **Vybrat videa** (MP4, MOV, M4V, WebM). Lze také přetáhnout soubory současně s fotografiemi. Jedno video nejvýše 512 MiB, fotografie do 20 MiB, celková fronta po 300 souborech.
+- Video se odesílá postupně po 8 MiB, bez zvýšení bezpečnostního limitu LAN proxy. Zobrazuje se postup; při zastavení před dokončením se přenos zruší. Nejasný výsledek dokončení se automaticky neopakuje; ověřte galerii. Ponechte stránku otevřenou. Přenos nepokračuje na pozadí nebo po zavření prohlížeče.
+- ZIP do 2 GiB: zaškrtněte **Zahrnout videa v ZIP** před výběrem archivu. Neukládaný ZIP zůstává místní. U nekomprimovaného (stored) videa platí 512 MiB, u deflate 64 MiB kvůli paměti telefonu. Větší komprimované video rozbalte v Souborech a nahrajte přímo. Live Photo může obsahovat samostatný MOV; volba zahrne i tyto soubory.
+- Galerie má filtr Videa a samostatnou ikonu. Přehrávač se načte až po otevření záznamu; podporuje vyhledávání ve videu přes HTTP Range. Originál lze stáhnout. Kompatibilita závisí na kodeku prohlížeče (zejména HEVC na Windows/Android); transcoding ani generování náhledů zde není.
+- Explicitní datum a GPS z QuickTime/MP4 atomů (Apple creationdate a ISO6709, příp. starší udta) se čtou omezeně bez dekódování videa. Chybějící údaje se nevymýšlejí, WebM a jiné metadatové formáty vyžadují často ruční doplnění. Datum je místní datum pořízení, den se určí jako u fotografií. GPS bod na mapě lze opravit či přidat do itineráře.
+- Metadata jsou ve stávající tabulce travelPhotos, formát určuje MIME. Soukromé originály v R2 pod photos/ID, rozpracovaný přenos má manifest oddělený od galerie. Všechny zápisy ověřují účet a pracovní prostor; prohlížení/stažení původní přístupovou kontrolu. Rozpracovaný přenos vyprší po 24 h; při zavření stránky bez zrušení může zůstat neúplný upload/manifest, správce má počítat s dočasným místem. Správa úložiště je řešena mimo galerii.
+- Lokální záloha: zastavit server a zálohovat celou složku data/ včetně data/files. JSON výletu neobsahuje binární originály. Disk plánujte dle skutečné velikosti videí a záloh.
+- Test: scripts/photo-batch-test.mjs obsahuje vlastní tichý MP4 klip s fiktivními metadaty; local/lan-test.mjs kontroluje více bloků, přesnou shodu bajtů, soukromé čtení, Range, zrušení i mazání. Fyzický iPhone a kompatibilitu kodeků ověřte individuálně.
+
 # V21.2 – automatické zařazení podle dne výletu
 
 Datum pořízení se načítá z EXIF (i při importu ze ZIP); v detailu lze

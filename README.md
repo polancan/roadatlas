@@ -2,7 +2,14 @@
 
 Česká webová aplikace pro plánování roadtripů a vedení soukromé historie cest. Veřejný repozitář obsahuje pouze zdrojový kód. Při prvním spuštění je atlas prázdný; žádné výlety, fotografie ani rezervace nejsou součástí repozitáře.
 
-## Nejnovější verze: V21.2 – fotografie podle dne výletu
+## Nejnovější verze: V22 – fotografie a videa z cest
+
+- MP4, MOV, M4V, WebM do 512 MiB, postupný přenos po 8 MiB a přehrání přímo v galerii.
+- Datum a poloha z dostupných explicitních QuickTime/MP4 metadat; přiřazení ke dni výletu, ruční opravy, mapa a stažení originálu.
+- Volitelný import videí z ZIP, bezpečné oprávnění ke čtení i zápisu, rozpoznání formátu a HTTP Range.
+- Bez změny DB schématu; bez externího API, bez převodu kodeků. [Návod, limity a zálohování](docs/photos.md).
+
+### V21.2 – fotografie podle dne výletu
 
 - Automatické pořadí dne výletu z lokálního data pořízení a termínu přiřazeného výletu.
 - Seskupení a filtr podle dne, počet fotografií v itineráři s odkazem a filtrování fotografií na mapě.
@@ -14,7 +21,7 @@
 - Alternativa k systémovému výběru stovek fotografií v iOS: import ZIP z aplikace Soubory do 2 GiB.
 - Archiv se kontroluje a rozbaluje po jednotlivých snímcích, bez uploadu archivu na server.
 - Originální data se nemění, GPS a datum se čtou jako u běžného importu.
-- Videa, systémové položky a nepodporované typy jsou přeskočeny. ZIP64 a šifrované archivy nejsou podporovány.
+- Videa jsou od V22 volitelná, systémové položky a nepodporované typy jsou přeskočeny. ZIP64 a šifrované archivy nejsou podporovány.
 - [Návod pro iPhone, limity a testy](docs/photos.md). Bez změny DB schématu.
 
 ### V21 – chytré plánování

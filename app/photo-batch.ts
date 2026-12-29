@@ -1,15 +1,17 @@
 import {hasGPS,type Photo} from "./photo-model";
 import {photoCalendarDate,tripPhotoGroups} from "./photo-trip-day";
+import {VIDEO_MAX_BYTES,videoMimeFromName,isVideo} from "./video-model";
 import type {Trip} from "./model";
 
 export const PHOTO_BATCH_LIMIT=300;
 export const PHOTO_MAX_BYTES=20*1024*1024;
-export const photoKinds={gps:"S GPS",screenshot:"Možný screenshot / doklad",review:"Bez GPS – ke kontrole"} as const;
+export const photoKinds={video:"Video",gps:"S GPS",screenshot:"Možný screenshot / doklad",review:"Bez GPS – ke kontrole"} as const;
 export type PhotoKind=keyof typeof photoKinds;
 
 /** A suggestion, not image recognition. PNG without camera metadata is only
  * a candidate; never assign GPS or discard a file based on this heuristic. */
 export function photoKind(p:Photo):PhotoKind {
+ if(isVideo(p))return "video";
  if(/(?:screen[ _-]?(?:shot|capture)|snímek obrazovky|snimek obrazovky|print[ _-]?screen|booking|rezervac|receipt|uctenka|účtenka)/i.test(p.name))return "screenshot";
  if(hasGPS(p))return "gps";
  return p.mime==="image/png"&&!p.capturedAt?"screenshot":"review";
@@ -38,7 +40,7 @@ export async function runPhotoBatch<T extends {name:string;size:number}>(files:T
  const list=files.slice(0,PHOTO_BATCH_LIMIT);const failures:string[]=[];let ok=0,withGPS=0,i=0;
  for(;i<list.length&&!options.stopped();i++){
   const file=list[i];options.progress(i+1,list.length,file);
-  if(!file.size||file.size>PHOTO_MAX_BYTES){failures.push(file.name+": prázdný soubor nebo více než 20 MB");continue}
+  const video=!!videoMimeFromName(file.name);if(!file.size||file.size>(video?VIDEO_MAX_BYTES:PHOTO_MAX_BYTES)){failures.push(file.name+": prázdný soubor nebo více než "+(video?512:20)+" MB");continue}
   try{const photo=await send(file);ok++;if(hasGPS(photo))withGPS++;options.uploaded(photo)}
   catch(e){failures.push(file.name+": "+(e instanceof Error?e.message:"Nahrání selhalo"));if(e instanceof PauseUpload){if(e.mayHaveSent)i++;break}}
  }

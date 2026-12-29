@@ -115,6 +115,34 @@ try{
  assert.equal((await networkFetch("/api/photos/"+ids[2],{headers:account})).status,404);
  assert.equal((await (await networkFetch("/api/photos",{headers:account})).json()).photos.length,299);
  console.log("OK — 300 independent JPEG uploads, unique IDs, GPS correction, account guard and deletion.");
+ // Video binary upload over actual LAN, using two parts, range playback and authorization.
+ const videoHeaders={...account,"Content-Type":"application/json"};
+ const startVideo=async (bytes,mime="video/mp4")=>networkFetch("/api/photos/video",{method:"POST",headers:videoHeaders,body:JSON.stringify({action:"start",tripId:trip.id,name:"QA.mp4",bytes,mime,capturedAt:"2027-01-02T10:12:34",lat:49.51,lng:18.02})});
+ const partBytes=8*1024*1024,video=Buffer.alloc(partBytes+57);
+ // Synthetic transport fixture (ftyp header + padding, not a playable video).
+ video.writeUInt32BE(24);video.write("ftypisom",4,"ascii");video.write("isommp42",16,"ascii");video.writeUInt32BE(video.length-24,24);video.write("free",28,"ascii");
+ const started=await startVideo(video.length);assert.equal(started.status,201,await started.clone().text());const staged=await started.json();assert.equal(staged.partBytes,partBytes);
+ const path="/api/photos/video?id="+staged.id;
+ assert.equal((await networkFetch(path+"&part=1",{method:"PUT",body:Buffer.alloc(1)})).status,401);
+ assert.equal((await networkFetch(path+"&part=1&workspace=missing",{method:"PUT",headers:account,body:Buffer.alloc(1)})).status,403);
+ assert.equal((await networkFetch(path+"&part=1",{method:"PUT",headers:account,body:Buffer.alloc(1)})).status,400);
+ const parts=[];for(let i=0;i<2;i++){const r=await networkFetch(path+"&part="+(i+1),{method:"PUT",headers:account,body:video.subarray(i*partBytes,(i+1)*partBytes)});assert.equal(r.status,200,await r.clone().text());parts.push(await r.json())}
+ const completion=await networkFetch("/api/photos/video",{method:"POST",headers:videoHeaders,body:JSON.stringify({action:"complete",id:staged.id,parts})});assert.equal(completion.status,201,await completion.clone().text());const movie=(await completion.json()).photo;
+ assert.equal(movie.bytes,video.length);assert.equal(movie.mime,"video/mp4");assert.equal(movie.lat,49.51);
+ const moviePath="/api/photos/"+movie.id;
+ const range=await networkFetch(moviePath,{headers:{...account,Range:"bytes=0-1"}});assert.equal(range.status,206,await range.clone().text());assert.equal(range.headers.get("content-range"),"bytes 0-1/"+video.length);assert.deepEqual(Buffer.from(await range.arrayBuffer()),video.subarray(0,2));
+ const suffix=await networkFetch(moviePath,{headers:{...account,Range:"bytes=-57"}});assert.equal(suffix.status,206);assert.deepEqual(Buffer.from(await suffix.arrayBuffer()),video.subarray(-57));
+ assert.equal((await networkFetch(moviePath,{headers:{...account,Range:"bytes="+video.length+"-"}})).status,416);
+ assert.equal((await networkFetch(moviePath+"?thumb=1",{headers:account})).status,404);
+ assert.equal((await networkFetch(moviePath,{headers:{...account,"X-RoadAtlas-Account":"wrong"}})).status,404);
+ const fullVideo=await networkFetch(moviePath+"?download=1",{headers:account});assert.equal(fullVideo.status,200);assert.deepEqual(Buffer.from(await fullVideo.arrayBuffer()),video);
+ assert.equal((await networkFetch(moviePath,{method:"DELETE",headers:account})).status,200);
+ assert.equal((await networkFetch(moviePath,{headers:account})).status,404);
+ const invalidStart=await startVideo(24);assert.equal(invalidStart.status,201);const invalidPath="/api/photos/video?id="+(await invalidStart.json()).id;
+ assert.equal((await networkFetch(invalidPath+"&part=1",{method:"PUT",headers:account,body:Buffer.alloc(24)})).status,415);
+ assert.equal((await networkFetch(invalidPath,{method:"DELETE",headers:account})).status,200);
+ assert.equal((await networkFetch(invalidPath+"&part=1",{method:"PUT",headers:account,body:Buffer.alloc(24)})).status,404);
+ console.log("OK — video multipart 8 MiB + tail, exact original, Range 206/416, private access, invalid signature, abort and delete.");
  const oversized=await new Promise((resolve,reject)=>{const u=new URL(origin);const req=http.request(u,{method:"POST",headers:{"Content-Length":MAX_INGRESS_BYTES+1,Cookie:first}},r=>{r.resume();resolve(r.statusCode)});req.on("error",reject);req.end()});assert.equal(oversized,413);
  assert.equal((await networkFetch("/api/local-auth/logout",json({},origin,second))).status,200);
  assert.equal((await networkFetch("/api/state",{headers:{Cookie:second}})).status,401);

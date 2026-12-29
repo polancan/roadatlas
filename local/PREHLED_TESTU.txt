@@ -1,3 +1,8 @@
+V22 – podpora videí
+- Model: formát, metadata skutečného MP4, den výletu, ZIP/CRC a rozsahy.
+- LAN test: přenos po blocích, shoda originálu, Range, oprávnění, odmítnutí
+  neplatného formátu, zrušení a smazání. Ruční test iPhone/kodeků doporučen.
+
 V21.2 – datum a den výletu
 - Model: výpočet kalendářního dne v Praze a Honolulu, DST, přestupný rok,
   termíny a data mimo rozsah, více výletů, změna termínu, filtr a skupiny.
